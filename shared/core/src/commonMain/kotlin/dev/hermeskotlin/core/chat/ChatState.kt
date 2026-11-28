@@ -133,8 +133,8 @@ sealed interface ChatMessage {
         /** Tokens the turn took; only for turns watched live (the transcript doesn't keep it). */
         val usage: TurnUsage? = null,
         /**
-         * How long the turn took, in seconds, when this device watched it: its start to its end. Null for a reply
-         * read from the transcript, which keeps no timing.
+         * How long the turn took, in seconds: this device's own start to its end while it watched, or, for a reply
+         * read back from the transcript, its prompt to its last stored row.
          */
         val seconds: Double? = null,
         /**

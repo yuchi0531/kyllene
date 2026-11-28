@@ -14,6 +14,19 @@ import kotlin.test.assertIs
 class HistoryToMessagesTest {
 
     @Test
+    fun aStoredReplyKeepsHowLongItsTurnTook() {
+        val rows = listOf(
+            SessionMessage(role = "user", content = JsonPrimitive("Where is it?"), timestamp = 1000.0),
+            SessionMessage(role = "assistant", content = JsonPrimitive("In the tools folder."), timestamp = 1042.0),
+            SessionMessage(role = "user", content = JsonPrimitive("Thanks"), timestamp = 1050.0),
+            SessionMessage(role = "assistant", content = JsonPrimitive("Any time."), timestamp = 1059.0),
+        )
+        val replies = historyToMessages(rows).filterIsInstance<ChatMessage.Assistant>()
+        assertEquals(42.0, replies[0].seconds)
+        assertEquals(9.0, replies[1].seconds)
+    }
+
+    @Test
     fun compactionHandoffsNeverBecomePromptsOrMergeIntoReplies() {
         val summary = "```text\r\nbackground\r\n```"
         val checkpoint = "$COMPACTION_PREFIX\r\n$summary\n\n$SUMMARY_END"

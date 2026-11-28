@@ -611,6 +611,10 @@ private val CORRECTION_FRAME = Regex("""^\[OUT-OF-BAND USER MESSAGE[^\]]*]\s*([\
 /** A correction's stored row → what the person typed; anything else unchanged. */
 internal fun unwrapCorrection(text: String): String = CORRECTION_FRAME.find(text)?.groupValues?.get(1) ?: text
 
+/** How long a stored turn took: from the prompt it answered to its last row, when both are dated. */
+internal fun turnLength(promptAt: Double?, endedAt: Double?): Double? =
+    if (promptAt != null && endedAt != null && endedAt > promptAt && promptAt > 0) endedAt - promptAt else null
+
 /**
  * Stored rows → chat messages: tool results and system/hidden rows drop out, and consecutive
  * assistant rows (text and tool-call steps) merge into one reply listing every tool it used.
@@ -629,6 +633,8 @@ fun historyToMessages(rows: List<SessionMessage>, liveSessionId: String? = null,
         .toMap()
     // Who this bot has messaged since the person last spoke: their answers aren't replies to fold away.
     val messagedSinceUser = mutableSetOf<String>()
+    // When the prompt a reply answers was written, so a stored turn keeps the time it took.
+    var promptAt: Double? = null
     var replyingTo: String? = null
     val shownRequestTextsByUid = mutableMapOf<String, MutableSet<String>>()
     val shownRequestTexts = mutableSetOf<String>()
@@ -710,6 +716,7 @@ fun historyToMessages(rows: List<SessionMessage>, liveSessionId: String? = null,
                     (liveSessionId == null || row.sessionId == null || row.sessionId == liveSessionId)
                 if (text.isNotEmpty() || attachments.isNotEmpty()) {
                     rememberRequest(row, shownText)
+                    promptAt = row.timestamp
                     messages += ChatMessage.User(
                         key,
                         text,
@@ -751,6 +758,8 @@ fun historyToMessages(rows: List<SessionMessage>, liveSessionId: String? = null,
                 }
                 val reasoning = row.reasoningText
                 val commentary = row.commentary
+                // The stored rows keep no timings of their own, but the prompt and the last step date the turn.
+                val length = turnLength(promptAt, row.timestamp)
                 val previous = (messages.lastOrNull() as? ChatMessage.Assistant)?.takeUnless { before ->
                     val at = row.timestamp
                     val ended = before.timestamp
@@ -775,6 +784,7 @@ fun historyToMessages(rows: List<SessionMessage>, liveSessionId: String? = null,
                         outcome = if (row.stopped) TurnOutcome.Interrupted else previous.outcome,
                         // The reply is dated by its last step, when it finished.
                         timestamp = row.timestamp ?: previous.timestamp,
+                        seconds = length ?: previous.seconds,
                     )
                 } else if (text.isNotEmpty() || (reasoning.isNotEmpty() && !silent) || commentary.isNotEmpty() || tools.isNotEmpty()) {
                     messages += ChatMessage.Assistant(
@@ -787,6 +797,7 @@ fun historyToMessages(rows: List<SessionMessage>, liveSessionId: String? = null,
                         tools = tools,
                         repliedTo = replyingTo,
                         timestamp = row.timestamp,
+                        seconds = length,
                         // Still reads as stopped once the transcript replaces the live copy.
                         outcome = TurnOutcome.Interrupted.takeIf { row.stopped },
                     )
