@@ -113,14 +113,27 @@ class TurnStatsApi(
         }
     }
 
+    /**
+     * Switches the plugin on or off on the gateway (`plugins.manage toggle`): off, it records nothing and the
+     * gateway serves neither its page nor its route. Throws with the gateway's reason when it refuses.
+     */
+    suspend fun setEnabled(url: GatewayUrl, profile: String?, enabled: Boolean) {
+        val rpc = (connection?.state?.value as? ConnectionState.Connected)?.client
+            ?: throw RpcException(0, "Not connected to the gateway.")
+        if (!switchOn(rpc, profile, enabled)) throw RpcException(0, "The gateway didn't change $PLUGIN.")
+        if (!enabled) return
+        // Switching on a plugin the gateway has never listed needs the rest of the install.
+        if (!rescanned(url, profile)) install(url, profile)
+    }
+
     /** `plugins.manage toggle enable`: true when the gateway says it took. */
-    private suspend fun switchOn(rpc: JsonRpcClient, profile: String?): Boolean = try {
+    private suspend fun switchOn(rpc: JsonRpcClient, profile: String?, enabled: Boolean = true): Boolean = try {
         val reply = rpc.request(
             "plugins.manage",
             buildJsonObject {
                 put("action", "toggle")
                 put("name", PLUGIN)
-                put("enable", true)
+                put("enable", enabled)
                 profile?.let { put("profile", it) }
             },
         )

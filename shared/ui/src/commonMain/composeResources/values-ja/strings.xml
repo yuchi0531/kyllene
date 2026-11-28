@@ -333,4 +333,5 @@
     <string name="settings_turn_stats_installing">ゲートウェイにインストール中…</string>
     <string name="settings_turn_stats_install">ゲートウェイにインストール</string>
     <string name="settings_turn_stats_failed">プラグインをインストールできませんでした: %1$s</string>
+    <string name="settings_turn_stats_off">オフ: 新しいターンは何も記録されず、過去の返信にも数字は出ません。</string>
 </resources>

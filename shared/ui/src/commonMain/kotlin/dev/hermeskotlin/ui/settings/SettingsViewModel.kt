@@ -46,6 +46,9 @@ sealed interface TurnStatsPlugin {
     data object Installed : TurnStatsPlugin
     data object Missing : TurnStatsPlugin
     data object Installing : TurnStatsPlugin
+
+    /** Switched off from the row's switch: the gateway keeps nothing until it is switched on again. */
+    data object Off : TurnStatsPlugin
     data class Failed(val message: String) : TurnStatsPlugin
 }
 
@@ -227,7 +230,7 @@ class SettingsViewModel(
     fun checkTurnStats() {
         val url = bound?.gatewayUrl ?: return
         val profile = boundProfile
-        if (_turnStatsPlugin.value == TurnStatsPlugin.Installing) return
+        if (_turnStatsPlugin.value == TurnStatsPlugin.Installing || _turnStatsPlugin.value == TurnStatsPlugin.Off) return
         turnStatsJob?.cancel()
         _turnStatsPlugin.value = TurnStatsPlugin.Checking
         turnStatsJob = viewModelScope.launch {
@@ -240,6 +243,21 @@ class SettingsViewModel(
             is ApiResult.Success -> if (found.value) TurnStatsPlugin.Installed else TurnStatsPlugin.Missing
             else -> TurnStatsPlugin.Missing
         }
+
+    /** Switches the plugin on or off on the gateway, as the row's switch does. */
+    fun setTurnStatsEnabled(on: Boolean) {
+        val url = bound?.gatewayUrl ?: return
+        val profile = boundProfile
+        if (_turnStatsPlugin.value == TurnStatsPlugin.Installing) return
+        turnStatsJob?.cancel()
+        turnStatsJob = viewModelScope.launch {
+            val state = runCatching { turnStats.setEnabled(url, profile, on) }.fold(
+                onSuccess = { if (on) turnStatsState(url, profile) else TurnStatsPlugin.Off },
+                onFailure = { TurnStatsPlugin.Failed(it.message ?: "") },
+            )
+            _turnStatsPlugin.value = state
+        }
+    }
 
     /** Puts the plugin on the gateway, then says where it stands. */
     fun installTurnStats() {

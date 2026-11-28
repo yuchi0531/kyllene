@@ -331,4 +331,5 @@
     <string name="settings_turn_stats_installing">正在网关安装…</string>
     <string name="settings_turn_stats_install">在网关安装</string>
     <string name="settings_turn_stats_failed">插件未安装：%1$s</string>
+    <string name="settings_turn_stats_off">已关闭：新的轮次不记录，以往的回复也没有数字。</string>
 </resources>

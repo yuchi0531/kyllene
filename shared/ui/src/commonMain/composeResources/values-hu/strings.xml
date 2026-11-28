@@ -333,4 +333,5 @@
     <string name="settings_turn_stats_installing">Telepítés az átjáróra…</string>
     <string name="settings_turn_stats_install">Telepítés az átjáróra</string>
     <string name="settings_turn_stats_failed">A beépülő modul nem települt: %1$s</string>
+    <string name="settings_turn_stats_off">Kikapcsolva: az új turnök nem rögzítenek semmit, a korábbiak nem mutatnak számokat.</string>
 </resources>

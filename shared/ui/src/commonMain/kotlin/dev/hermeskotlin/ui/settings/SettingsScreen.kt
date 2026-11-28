@@ -139,6 +139,7 @@ import com.composables.icons.lucide.RefreshCw
 import com.composables.icons.lucide.Send
 import com.composables.icons.lucide.ShieldAlert
 import com.composables.icons.lucide.Sparkles
+import com.composables.icons.lucide.Timer
 import com.composables.icons.lucide.Smartphone
 import com.composables.icons.lucide.Sun
 import com.composables.icons.lucide.Watch
@@ -339,6 +340,7 @@ fun SettingsScreen(
         onCheckSuggestions = viewModel::checkSuggestions,
         genUiSkill = genUiSkill,
         turnStatsPlugin = turnStatsPlugin,
+        onSetTurnStatsEnabled = viewModel::setTurnStatsEnabled,
         onInstallTurnStats = viewModel::installTurnStats,
         onCheckTurnStats = viewModel::checkTurnStats,
         onInstallGenUiSkill = viewModel::installGenUiSkill,
@@ -503,6 +505,7 @@ internal fun SettingsView(
     genUiSkill: GenUiSkill = GenUiSkill.Checking,
     /** Whether the gateway has the plugin that keeps what each turn took. */
     turnStatsPlugin: TurnStatsPlugin = TurnStatsPlugin.Checking,
+    onSetTurnStatsEnabled: (Boolean) -> Unit = {},
     onInstallTurnStats: () -> Unit = {},
     onCheckTurnStats: () -> Unit = {},
     onInstallGenUiSkill: () -> Unit = {},
@@ -839,28 +842,20 @@ internal fun SettingsView(
                         ActionRow(stringResource(Res.string.common_check_again), Lucide.RefreshCw, onClick = onCheckGenUiSkill)
                     }
                     Divider()
-                    Field(
+                    // Switched on, it records; switched off, the gateway keeps nothing and serves no stats.
+                    SwitchRow(
                         title = stringResource(Res.string.settings_turn_stats),
                         detail = turnStatsDetail(turnStatsPlugin),
-                    ) {
-                        when (turnStatsPlugin) {
-                            TurnStatsPlugin.Installed -> Unit
-                            TurnStatsPlugin.Installing -> Button(
-                                stringResource(Res.string.settings_turn_stats_install),
-                                onClick = {},
-                                variant = ButtonVariant.Ghost,
-                                size = ButtonSize.Small,
-                                loading = true,
-                            )
-                            else -> Button(
-                                stringResource(Res.string.settings_turn_stats_install),
-                                onClick = onInstallTurnStats,
-                                variant = ButtonVariant.Ghost,
-                                size = ButtonSize.Small,
-                                leadingIcon = Lucide.Download,
-                            )
-                        }
-                    }
+                        checked = turnStatsPlugin == TurnStatsPlugin.Installed,
+                        onCheckedChange = { on ->
+                            when {
+                                on && (turnStatsPlugin == TurnStatsPlugin.Missing || turnStatsPlugin is TurnStatsPlugin.Failed) -> onInstallTurnStats()
+                                on -> onSetTurnStatsEnabled(true)
+                                else -> onSetTurnStatsEnabled(false)
+                            }
+                        },
+                        icon = Lucide.Timer,
+                    )
                     if (turnStatsPlugin is TurnStatsPlugin.Failed) {
                         Divider()
                         ActionRow(stringResource(Res.string.common_check_again), Lucide.RefreshCw, onClick = onCheckTurnStats)
@@ -1235,6 +1230,7 @@ private fun turnStatsDetail(plugin: TurnStatsPlugin): String = when (plugin) {
     TurnStatsPlugin.Installed -> stringResource(Res.string.settings_turn_stats_installed)
     TurnStatsPlugin.Missing -> stringResource(Res.string.settings_turn_stats_missing)
     TurnStatsPlugin.Installing -> stringResource(Res.string.settings_turn_stats_installing)
+    TurnStatsPlugin.Off -> stringResource(Res.string.settings_turn_stats_off)
     is TurnStatsPlugin.Failed -> stringResource(Res.string.settings_turn_stats_failed, plugin.message)
 }
 
