@@ -211,10 +211,6 @@
     <string name="wallpaper_not_an_image">そのファイルは Kyllene が読み取れる画像ではありません。</string>
     <string name="wallpaper_read_failed">その画像を読み取れませんでした。</string>
 
-    <string name="update_renamed">Herald は Kyllene になりました</string>
-    <string name="update_renamed_detail">名前とアイコンが変わっただけで、アプリは同じです。サインイン、チャット、設定はそのまま引き継がれます。</string>
-    <string name="update_got_it">了解</string>
-
     <string name="gateways_title">ゲートウェイ</string>
     <string name="gateways_detail">各ゲートウェイは独立した Hermes で、それぞれプロファイルとチャットを持っています。</string>
     <string name="gateways_make_primary">プライマリにする</string>
@@ -352,7 +348,6 @@
     <string name="check_fix_wait_a_minute">1 分ほど待ってから再度お試しください。</string>
     <string name="check_fix_sign_in_or_update">再度サインインしてください。失敗が続く場合は Hermes を更新してください。</string>
     <string name="check_fix_update_hermes_try_again">Hermes を更新してから再度お試しください。</string>
-    <string name="check_fix_update_hermes">サーバーの Hermes を更新してください。</string>
     <string name="check_fix_agent_running">サーバーでエージェント ゲートウェイが実行されているか確認してください。プロキシの背後にある場合は /api/ws の WebSocket アップグレードを許可してください。</string>
     <string name="check_fix_exact_address">ダッシュボードに構成された正確なアドレスを使用し、埋め込みチャットが有効か確認してください。</string>
     <string name="check_fix_access_token_or_proxy">Cloudflare Access の背後にある場合は、このゲートウェイ用のサービス トークンを追加してください。そうでない場合は、プロキシが /api/ws を中継しているか確認してください。</string>
@@ -392,4 +387,8 @@
     <string name="client_cert_storage_changed">設定がこのウィンドウ外で変更されました。保存する前に Kyllene を終了して再起動し、設定を読み込み直してください。</string>
     <string name="client_cert_storage_legacy">競合する、または未完了の旧形式の設定が見つかりました。既存のファイルは保持されています。終了して古いコピーを解決してから再試行してください。</string>
     <string name="client_cert_storage_unsupported">Kyllene が Flatpak のアプリケーション ID を確認できませんでした。再試行する前にインストールを確認してください。平文での代替手段はありません。</string>
+    <string name="signin_battery_restricted">Kyllene のバッテリー使用が「制限」になっているため、Android がブラウザからサインインを返せません。バックグラウンド使用を許可してから戻ってください。</string>
+    <string name="signin_battery_settings">バッテリー設定</string>
+    <string name="hermes_unsupported_version">Kyllene には Hermes Agent 0.22 以降が必要です。`hermes update` を実行してください。</string>
+    <string name="check_fix_proxy_forwards_ws">プロキシが /api/ws を転送しているか確認してください。</string>
 </resources>

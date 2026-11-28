@@ -178,7 +178,6 @@
     <string name="sessions_delete_project_detail">「%1$s」がゲートウェイから削除されます。チャットは残り、フォルダーごとに再度まとめられます。</string>
     <string name="sessions_not_connected">接続されていません。</string>
     <string name="sessions_cant_make_folders">このビルドではフォルダーを作成できません。</string>
-    <string name="sessions_gateway_cant_change_projects">このゲートウェイではプロジェクトを変更できません。</string>
     <string name="sessions_project_change_failed">プロジェクトを変更できませんでした。</string>
 
     <!-- Account and profiles -->
@@ -491,4 +490,9 @@
     <string name="sessions_config_refresh_failed">更新できませんでした</string>
     <string name="sessions_config_save_failed">%1$s を保存できませんでした</string>
     <string name="sessions_config_yaml_saved">config.yaml を保存しました</string>
+    <string name="sessions_job_model">モデル</string>
+    <string name="sessions_job_model_default">プロファイルの既定</string>
+    <string name="sessions_job_model_clear">プロファイルの既定を使う</string>
+    <string name="sessions_job_model_hint">このジョブにモデルを選ばない限り、実行にはプロファイルの既定モデルが使われます。</string>
+    <string name="sessions_job_model_note">このジョブの実行だけがそれを使います。プロファイルの既定はそのままです。</string>
 </resources>

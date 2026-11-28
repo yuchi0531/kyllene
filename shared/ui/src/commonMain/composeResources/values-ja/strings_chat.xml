@@ -629,4 +629,24 @@
     <string name="chat_cmd_profile_already">すでに %1$s にいます。</string>
     <string name="chat_cmd_help_failed">コマンド一覧を読み込めませんでした。/ と入力して再試行してください。</string>
     <string name="chat_cmd_help_group">コマンド</string>
+    <string name="chat_processes_subagents">サブエージェント</string>
+    <string name="chat_processes_subagents_unavailable">サブエージェントの状態を取得できません。</string>
+    <string name="chat_processes_shell">シェルプロセス</string>
+    <string name="chat_processes_shell_empty">バックグラウンドのシェルプロセスはありません。</string>
+    <string name="chat_event_routine_unnamed">ルーチンが実行されました</string>
+    <string name="chat_event_routine_problem">ルーチン「%1$s」が問題を報告しました</string>
+    <string name="chat_event_routine_problem_unnamed">ルーチンが問題を報告しました</string>
+    <string name="chat_request_minimize">最小化</string>
+    <string name="chat_request_restore">展開</string>
+    <string name="chat_request_pill_approval">承認が必要</string>
+    <string name="chat_request_pill_question">質問あり</string>
+    <string name="chat_notice_queued_edit_overtaken">編集が届く前にターンが始まったため、メッセージはそのまま送られました。編集した内容は入力欄にあります。</string>
+    <string name="chat_editing_queued_banner">待機中のメッセージを編集中です。送信するとその内容に変わり、待ち行列の最後に移ります。</string>
+    <string name="chat_pause_reading">読み上げを一時停止</string>
+    <string name="chat_resume_reading">読み上げを再開</string>
+    <string name="chat_react_acknowledge">了解</string>
+    <string name="chat_react_continue">続けて</string>
+    <string name="chat_react_verify">確認して</string>
+    <string name="chat_react_explain">説明して</string>
+    <string name="chat_reply_more">その他</string>
 </resources>

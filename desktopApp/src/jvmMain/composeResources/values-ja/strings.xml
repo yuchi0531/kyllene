@@ -52,4 +52,24 @@
     <string name="web_close_page">ページを閉じる</string>
     <string name="web_page_failed">ページを開けませんでした。</string>
     <string name="web_try_again">再試行</string>
+    <string name="notice_scheduled_job">スケジュールされたジョブ</string>
+    <string name="notice_run_failed">実行に失敗しました。</string>
+    <string name="notice_run_finished">実行が完了しました。</string>
+    <string name="notice_push_working">プッシュ通知は動作しています。</string>
+    <string name="push_reconnecting">プッシュ接続が途切れました。Kyllene の実行中は再試行します。</string>
+    <string name="push_replay_unavailable">プッシュの再生状態を開けませんでした。既存のデータは残っています。再試行する前に、正常なバックアップから復元してください。</string>
+    <string name="push_notice_failed">プッシュ通知を表示できませんでした。</string>
+    <string name="push_inbox_write_failed">スケジュール実行を Inbox に保存できませんでした。再試行します。</string>
+    <string name="startup_at_login">サインイン時に起動</string>
+    <string name="startup_not_approved">起動の要求が承認されませんでした。</string>
+    <string name="startup_not_applied">デスクトップが起動設定を適用しませんでした。</string>
+    <string name="startup_shows_window">起動時にウィンドウが表示されます。</string>
+    <string name="startup_not_saved">デスクトップが起動設定を更新しましたが、アプリの設定は保存されませんでした。</string>
+    <string name="startup_incomplete">起動の要求が完了しませんでした。</string>
+    <string name="startup_no_answer">デスクトップが起動の要求に応答しませんでした。</string>
+    <string name="startup_enable_reason">サインイン時に Kyllene をトレイで起動します。</string>
+    <string name="startup_disable_reason">サインイン時の Kyllene の自動起動を止めます。</string>
+    <string name="agent_card_answer_too_large">回答が大きすぎます。フォームを短くして、もう一度送信してください。</string>
+    <string name="agent_card_draft_too_large">この下書きは大きすぎるため、カードを離れると保持できません。</string>
+    <string name="agent_card_draft_lost">この下書きは大きすぎて復元できませんでした。カードには元の値が表示されています。</string>
 </resources>

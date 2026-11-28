@@ -38,6 +38,13 @@ class ChatHost(
     private val _session = MutableStateFlow<ChatSession?>(null)
     val session: StateFlow<ChatSession?> = _session.asStateFlow()
 
+    private val _ownerVersion = MutableStateFlow(0L)
+    /** Account/profile lifetime, retained across ordinary chat switches. Captured before an external action is made. */
+    val ownerVersion: StateFlow<Long> = _ownerVersion.asStateFlow()
+
+    /** Revokes external actions for the previous context without stopping its work. */
+    fun invalidateOwner() = _ownerVersion.update { it + 1 }
+
     private val _sideChats = MutableStateFlow<Set<String>>(emptySet())
 
     /**
@@ -68,6 +75,9 @@ class ChatHost(
     /** Each closed chat's `/btw` and `/bg` cards, by gateway, profile and stored id, to show again when it reopens. */
     private val sideTasks = mutableMapOf<Triple<GatewayUrl, String?, String>, List<ChatMessage.Command>>()
 
+    /** Retain dismissed IDs separately so an empty chat can't evict one with a running card. */
+    private val dismissedSideTasks = mutableMapOf<Triple<GatewayUrl, String?, String>, Set<String>>()
+
     /**
      * The session for [storedSessionId] on [gateway] and [profile]: the open one when it is already that
      * chat, else a fresh one replacing it. A null [storedSessionId] always starts a new chat, in [cwd] when
@@ -75,7 +85,7 @@ class ChatHost(
      */
     fun open(gateway: GatewayUrl, storedSessionId: String?, title: String?, profile: String? = null, cwd: String? = null): ChatSession {
         val current = _session.value
-        if (current != null && storedSessionId != null && this.gateway == gateway && this.profile == profile &&
+        if (current != null && current.ownerVersion == _ownerVersion.value && storedSessionId != null && this.gateway == gateway && this.profile == profile &&
             current.state.value.storedSessionId == storedSessionId
         ) {
             return current
@@ -86,15 +96,21 @@ class ChatHost(
         this.gateway = gateway
         this.profile = profile
         sessionScope = childScope
-        val cards = storedSessionId?.let { sideTasks.remove(Triple(gateway, profile, it)) }.orEmpty()
-        return ChatSession(gateway, storedSessionId, title, connection, sessions, childScope, profile, risks, cwd = cwd, cache = cache, sideTasks = cards, startInstruction = startInstruction)
+        val key = storedSessionId?.let { Triple(gateway, profile, it) }
+        return ChatSession(
+            gateway, storedSessionId, title, connection, sessions, childScope, profile, risks, cwd = cwd, cache = cache,
+            sideTasks = key?.let(sideTasks::remove).orEmpty(), startInstruction = startInstruction, ownerVersion = _ownerVersion.value,
+            dismissedSideTaskIds = key?.let(dismissedSideTasks::remove).orEmpty(),
+        )
             .also { it.start() }
             .also { _session.value = it }
     }
 
     /** Drops the open chat, e.g. on sign-out, and the side-task cards kept for others: they belonged to that account. */
     fun close() {
+        invalidateOwner()
         sideTasks.clear()
+        dismissedSideTasks.clear()
         closeOpen()
     }
 
@@ -106,9 +122,15 @@ class ChatHost(
         // A quick answer can beat the task id onto its card and add a second one; keep the answered card.
         val cards = state.messages.filterIsInstance<ChatMessage.Command>().filter { it.taskId != null }
             .groupBy { it.taskId }.values.map { same -> same.firstOrNull { !it.running } ?: same.first() }
-        if (cards.isEmpty()) return
-        sideTasks[Triple(openGateway, profile, storedId)] = cards
-        if (sideTasks.size > KEPT_CHATS) sideTasks.remove(sideTasks.keys.first())
+        val key = Triple(openGateway, profile, storedId)
+        if (cards.isNotEmpty()) {
+            sideTasks[key] = cards
+            if (sideTasks.size > KEPT_CHATS) sideTasks.remove(sideTasks.keys.first())
+        }
+        if (state.dismissedSideTaskIds.isNotEmpty()) {
+            dismissedSideTasks[key] = state.dismissedSideTaskIds
+            if (dismissedSideTasks.size > KEPT_CHATS) dismissedSideTasks.remove(dismissedSideTasks.keys.first())
+        }
     }
 
     private fun closeOpen() {

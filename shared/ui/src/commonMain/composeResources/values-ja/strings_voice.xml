@@ -70,4 +70,16 @@
     <string name="call_thinking">考え中</string>
     <string name="call_working">処理中: %1$s</string>
     <string name="call_speaking">話しています</string>
+    <string name="watch_call_signed_out">先にスマートフォンの Kyllene へサインインしてください。</string>
+    <string name="watch_call_on_another_call">すでに Hermes と通話中です。先にそちらを切ってください。</string>
+    <string name="watch_call_conversation_changed">会話が変わりました。ウォッチで選び直してください。</string>
+    <string name="watch_call_unreachable">Kyllene は現在ゲートウェイに接続できません。</string>
+    <string name="watch_call_bot_unavailable">このボットは利用できなくなりました。別の会話を選んでください。</string>
+    <string name="watch_call_bot_chat_failed">ボットの会話を開けませんでした。</string>
+    <string name="watch_call_target_invalid">既定の発信先が無効です。スマートフォンで選び直してください。</string>
+    <string name="watch_call_target_bot_gone">そのボットはもう存在しません。スマートフォンで別の宛先を選んでください。</string>
+    <string name="watch_call_target_unopened">既定の発信先を開けませんでした。スマートフォンで確認してください。</string>
+    <string name="watch_call_target_replaced">新しい通話がこの要求に取って代わりました。</string>
+    <string name="watch_call_target_unreached">既定の発信先に届きませんでした。もう一度お試しください。</string>
+    <string name="watch_call_target_failed">既定の発信先を開けませんでした。</string>
 </resources>
