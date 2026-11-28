@@ -846,7 +846,7 @@ internal fun SettingsView(
                     SwitchRow(
                         title = stringResource(Res.string.settings_turn_stats),
                         detail = turnStatsDetail(turnStatsPlugin),
-                        checked = turnStatsPlugin == TurnStatsPlugin.Installed,
+                        checked = turnStatsPlugin == TurnStatsPlugin.Installed || turnStatsPlugin == TurnStatsPlugin.NeedsRestart,
                         onCheckedChange = { on ->
                             when {
                                 on && (turnStatsPlugin == TurnStatsPlugin.Missing || turnStatsPlugin is TurnStatsPlugin.Failed) -> onInstallTurnStats()
@@ -856,7 +856,7 @@ internal fun SettingsView(
                         },
                         icon = Lucide.Timer,
                     )
-                    if (turnStatsPlugin is TurnStatsPlugin.Failed) {
+                    if (turnStatsPlugin is TurnStatsPlugin.Failed || turnStatsPlugin == TurnStatsPlugin.NeedsRestart) {
                         Divider()
                         ActionRow(stringResource(Res.string.common_check_again), Lucide.RefreshCw, onClick = onCheckTurnStats)
                     }
@@ -1231,6 +1231,7 @@ private fun turnStatsDetail(plugin: TurnStatsPlugin): String = when (plugin) {
     TurnStatsPlugin.Missing -> stringResource(Res.string.settings_turn_stats_missing)
     TurnStatsPlugin.Installing -> stringResource(Res.string.settings_turn_stats_installing)
     TurnStatsPlugin.Off -> stringResource(Res.string.settings_turn_stats_off)
+    TurnStatsPlugin.NeedsRestart -> stringResource(Res.string.settings_turn_stats_restart)
     is TurnStatsPlugin.Failed -> stringResource(Res.string.settings_turn_stats_failed, plugin.message)
 }
 

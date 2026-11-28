@@ -334,4 +334,5 @@
     <string name="settings_turn_stats_install">Auf dem Gateway installieren</string>
     <string name="settings_turn_stats_failed">Das Plugin wurde nicht installiert: %1$s</string>
     <string name="settings_turn_stats_off">Aus: neue Turns werden nicht festgehalten, ältere zeigen keine Zahlen.</string>
+    <string name="settings_turn_stats_restart">Auf dem Gateway, aber seine Route antwortet erst nach einem Neustart.</string>
 </resources>

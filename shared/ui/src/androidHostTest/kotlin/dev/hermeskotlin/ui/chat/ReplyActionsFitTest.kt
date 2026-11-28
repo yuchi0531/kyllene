@@ -79,11 +79,14 @@ class ReplyActionsFitTest {
                                 key = "reply",
                                 text = "Done.",
                                 usage = TurnUsage(input = 184_000, output = 61_200, reasoning = 0, calls = 1),
+                                generationSeconds = 3.5,
                             ),
                             onBranch = {},
                             onRegenerate = {},
                             last = true,
                             onReadAloud = {},
+                            contextPercent = 52,
+                            cacheHitPercent = 99,
                         )
                     }
                 }
@@ -95,8 +98,9 @@ class ReplyActionsFitTest {
             val node = composeRule.onNodeWithContentDescription(action).fetchSemanticsNode()
             assertTrue(node.boundsInRoot.width >= touch - 1, "$action is ${node.boundsInRoot.width}px wide, expected the full ${touch}px touch target")
         }
-        val usage = composeRule.onNodeWithText("184k ↓ · 61.2k ↑").fetchSemanticsNode()
-        assertTrue(usage.boundsInRoot.width >= touch, "The token count should have room beside the actions")
+        // The numbers take the line above and keep their room there; the rest ellipsizes.
+        val numbers = composeRule.onNodeWithText("tok/s", substring = true).fetchSemanticsNode()
+        assertTrue(numbers.boundsInRoot.width >= touch, "The numbers should have room beside the actions")
     }
 
     @Test

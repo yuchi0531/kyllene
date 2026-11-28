@@ -336,4 +336,5 @@
     <string name="settings_turn_stats_install">Instalar en la pasarela</string>
     <string name="settings_turn_stats_failed">El plugin no se instaló: %1$s</string>
     <string name="settings_turn_stats_off">Desactivado: los turnos nuevos no guardan nada y los anteriores no muestran cifras.</string>
+    <string name="settings_turn_stats_restart">Está en la pasarela, pero su ruta responde solo tras reiniciarla.</string>
 </resources>

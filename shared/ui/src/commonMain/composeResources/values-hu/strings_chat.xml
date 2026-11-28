@@ -616,4 +616,12 @@
     <string name="chat_cmd_profile_already">Már ezen vagy: %1$s.</string>
     <string name="chat_cmd_help_failed">Nem sikerült betölteni a parancslistát. Írj be egy / jelet az újrapróbáláshoz.</string>
     <string name="chat_cmd_help_group">Parancsok</string>
+    <plurals name="chat_reply_steps">
+        <item quantity="one">%d lépés</item>
+        <item quantity="other">%d lépés</item>
+    </plurals>
+    <string name="chat_reply_first_token">Első token %1$s</string>
+    <string name="chat_reply_context">Kontextus %1$d%</string>
+    <string name="chat_reply_cache_hit">Gyorsítótár-találat %1$d%</string>
+    <string name="chat_reply_worked">Munkavégzés %1$s</string>
 </resources>

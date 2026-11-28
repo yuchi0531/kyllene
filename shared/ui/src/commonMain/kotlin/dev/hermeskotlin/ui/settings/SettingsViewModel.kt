@@ -49,6 +49,9 @@ sealed interface TurnStatsPlugin {
 
     /** Switched off from the row's switch: the gateway keeps nothing until it is switched on again. */
     data object Off : TurnStatsPlugin
+
+    /** On the gateway, but its route answers only after the gateway restarts (installed while it ran). */
+    data object NeedsRestart : TurnStatsPlugin
     data class Failed(val message: String) : TurnStatsPlugin
 }
 
@@ -240,7 +243,8 @@ class SettingsViewModel(
 
     private suspend fun turnStatsState(url: GatewayUrl, profile: String?): TurnStatsPlugin =
         when (val found = turnStats.installed(url, profile)) {
-            is ApiResult.Success -> if (found.value) TurnStatsPlugin.Installed else TurnStatsPlugin.Missing
+            // Listed but not answering: a plugin installed while the gateway runs gets its route mounted at start.
+            is ApiResult.Success -> if (!found.value) TurnStatsPlugin.Missing else if (turnStats.answers(url, profile)) TurnStatsPlugin.Installed else TurnStatsPlugin.NeedsRestart
             else -> TurnStatsPlugin.Missing
         }
 

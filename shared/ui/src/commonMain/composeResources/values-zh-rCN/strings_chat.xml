@@ -599,4 +599,12 @@
     <string name="chat_cmd_profile_already">你已经在 %1$s 中。</string>
     <string name="chat_cmd_help_failed">无法加载命令列表。输入 / 重试。</string>
     <string name="chat_cmd_help_group">命令</string>
+    <plurals name="chat_reply_steps">
+        <item quantity="one">%d 步</item>
+        <item quantity="other">%d 步</item>
+    </plurals>
+    <string name="chat_reply_first_token">首 token %1$s</string>
+    <string name="chat_reply_context">上下文 %1$d%</string>
+    <string name="chat_reply_cache_hit">缓存命中 %1$d%</string>
+    <string name="chat_reply_worked">耗时 %1$s</string>
 </resources>

@@ -62,7 +62,11 @@ class ReplyMoreTest {
                     Box(Modifier.size(420.dp, 480.dp).padding(20.dp)) {
                         AssistantReply(
                             message = ChatMessage.Assistant(
-                                key = "reply", text = "Ready to review.", usage = TurnUsage(640, 321, 0, 1),
+                                key = "reply",
+                                text = "Ready to review.",
+                                usage = TurnUsage(640, 321, 0, 1),
+                                seconds = 4.0,
+                                generationSeconds = 3.5,
                             ),
                             onBranch = { branched = true },
                             onRegenerate = { regenerated = true },
@@ -82,8 +86,11 @@ class ReplyMoreTest {
         val copy = onNodeWithContentDescription("Copy").assertIsDisplayed().fetchSemanticsNode().boundsInRoot
         val fork = onNodeWithContentDescription("Branch from here").assertIsDisplayed().fetchSemanticsNode().boundsInRoot
         val more = onNodeWithContentDescription("More").assertIsDisplayed().fetchSemanticsNode().boundsInRoot
-        val usage = onNodeWithText("640 ↓ · 321 ↑").assertIsDisplayed().fetchSemanticsNode().boundsInRoot
-        assertTrue(usage.right <= copy.left && copy.right <= fork.left && fork.right <= more.left && more.right >= 390f * density.density)
+        // What the turn took sits above, as its own line; the row under it carries when it ended and how long it worked.
+        val stats = onNodeWithText("91.7 tok/s").assertIsDisplayed().fetchSemanticsNode().boundsInRoot
+        val worked = onNodeWithText("Worked 4s", substring = true).assertIsDisplayed().fetchSemanticsNode().boundsInRoot
+        assertTrue(stats.bottom <= worked.top)
+        assertTrue(worked.right <= copy.left && copy.right <= fork.left && fork.right <= more.left && more.right >= 390f * density.density)
         assertTrue(kotlin.math.abs(copy.center.y - fork.center.y) < 1f && kotlin.math.abs(copy.center.y - more.center.y) < 1f)
         onNodeWithContentDescription("Regenerate").assertDoesNotExist()
 

@@ -334,4 +334,5 @@
     <string name="settings_turn_stats_install">Instalar no gateway</string>
     <string name="settings_turn_stats_failed">O plugin não foi instalado: %1$s</string>
     <string name="settings_turn_stats_off">Desligado: os turnos novos não guardam nada, e os anteriores não mostram números.</string>
+    <string name="settings_turn_stats_restart">Está no gateway, mas a rota só responde depois de reiniciá-lo.</string>
 </resources>

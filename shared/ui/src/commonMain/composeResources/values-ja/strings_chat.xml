@@ -649,4 +649,12 @@
     <string name="chat_react_verify">確認して</string>
     <string name="chat_react_explain">説明して</string>
     <string name="chat_reply_more">その他</string>
+    <plurals name="chat_reply_steps">
+        <item quantity="one">%d ステップ</item>
+        <item quantity="other">%d ステップ</item>
+    </plurals>
+    <string name="chat_reply_first_token">初動 %1$s</string>
+    <string name="chat_reply_context">コンテキスト %1$d%</string>
+    <string name="chat_reply_cache_hit">キャッシュヒット %1$d%</string>
+    <string name="chat_reply_worked">作業時間 %1$s</string>
 </resources>

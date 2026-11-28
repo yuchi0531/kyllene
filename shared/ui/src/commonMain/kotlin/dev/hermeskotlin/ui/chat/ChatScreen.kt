@@ -1202,6 +1202,8 @@ internal fun ChatView(
                                     // The voice chat and dictation have the speaker and the microphone.
                                     canReadAloud = hasSpeechPlayback && !voiceOn && !dictation.active,
                                     found = found,
+                                    contextPercent = state.usage?.contextPercent,
+                                    cacheHitPercent = state.usage?.cacheHitPercent,
                                 )
                             }
                         }
@@ -2045,6 +2047,9 @@ private fun Messages(
     canReadAloud: Boolean = true,
     /** The message Find in chat is on, by its key, marked with an outline. */
     found: String? = null,
+    /** How full the chat's context window is, and how much of it the provider cached. */
+    contextPercent: Int? = null,
+    cacheHitPercent: Int? = null,
 ) {
     var confirm by remember { mutableStateOf<Pair<MessageChange, String>?>(null) }
     val lastPrompt = messages.lastOrNull { it is ChatMessage.User }?.key
@@ -2353,6 +2358,8 @@ private fun Messages(
                                     } else null,
                                     onPauseReading = actions::pauseReading,
                                     onResumeReading = actions::resumeReading,
+                                    contextPercent = contextPercent,
+                                    cacheHitPercent = cacheHitPercent,
                                 )
                             }
                             // An answer to another bot's message folds under it; never while it's still being written.
@@ -3126,6 +3133,10 @@ internal fun AssistantReply(
     onReact: ((ReplyReaction) -> Unit)? = null,
     onPauseReading: () -> Unit = {},
     onResumeReading: () -> Unit = {},
+    /** How full the chat's context window is, shown beside what the turn took. */
+    contextPercent: Int? = null,
+    /** How much of the turn's prompt the provider served from its cache. */
+    cacheHitPercent: Int? = null,
 ) {
     val settings = LocalAppSettings.current
     val showReasoning = settings.showReasoning && message.reasoning.isNotBlank()
@@ -3230,9 +3241,31 @@ internal fun AssistantReply(
                 CopyableOnDesktop { Text(warningText, style = Theme[typography][bodySmall], color = Theme[colors][warning]) }
             }
         }
+        // Two quiet lines under a finished reply, as Hermes Desktop has them: what its turn took, then when it
+        // ended and how long it worked, beside Copy, the fork and the rest.
         val usage = message.usage?.takeIf { settings.showUsage && !message.streaming }
-        // A gateway that sends no token counts still leaves the turn's length, which this device timed itself.
-        val tookText = if (settings.showUsage && usage == null) elapsedLabel(message.seconds?.takeIf { !message.streaming }) else null
+        val steps = message.tools.count { it.name != MESSAGE_AGENT_TOOL }
+        val stepsText = if (steps > 0) pluralStringResource(Res.plurals.chat_reply_steps, steps, steps) else null
+        val firstTokenText = message.firstTokenSeconds
+            ?.takeIf { !message.streaming }
+            ?.let { elapsedLabel(it)?.let { took -> stringResource(Res.string.chat_reply_first_token, took) } }
+        val rateText = usage?.let { tokenRate(it.output, message.generationSeconds) }
+        // The chat's own context and cache, on the turn that just ran: the same numbers the usage sheet breaks down.
+        val contextText = contextPercent?.takeIf { settings.showUsage }?.let { stringResource(Res.string.chat_reply_context, it) }
+        val cacheText = cacheHitPercent?.takeIf { settings.showUsage }?.let { stringResource(Res.string.chat_reply_cache_hit, it) }
+        val statsText = listOfNotNull(stepsText, firstTokenText, rateText, contextText, cacheText).joinToString(" · ")
+        val workedText = if (settings.showUsage && !message.streaming) {
+            elapsedLabel(message.seconds)?.let { stringResource(Res.string.chat_reply_worked, it) }
+        } else null
+        // When it ended, and how long it worked; the numbers above say what it took.
+        val leftText = message.timestamp
+            ?.takeIf { settings.showTimestamps && !message.streaming }
+            ?.let { at ->
+                val use24 = uses24HourClock()
+                remember(at, use24) { messageTime(at, use24) }.takeIf { it.isNotEmpty() }
+            }
+            ?.let { listOfNotNull(it, workedText).joinToString(" · ") }
+            ?: workedText
         // The fork stands in the row itself, so the menu holds the rest.
         val actions = if (actionable) listOfNotNull(
             onRegenerate?.let { RowMenuItem(regenerateLabel, Lucide.RefreshCw, run = it) },
@@ -3242,111 +3275,60 @@ internal fun AssistantReply(
         val reaction = message.userReaction.takeUnless { message.streaming }
         val hasMore = actions.isNotEmpty() || react != null
         val forkable = actionable && onBranch != null
-        // When the reply ended, what its turn took, and what can be done with it: Copy, a fork of the chat from here.
-        val timeText = message.timestamp?.takeIf { settings.showTimestamps && !message.streaming }?.let { at ->
-            val use24 = uses24HourClock()
-            remember(at, use24) { messageTime(at, use24) }.takeIf { it.isNotEmpty() }
-        }
-        if (copyable || usage != null || tookText != null || timeText != null || forkable || react != null || reaction != null) {
+        if (copyable || statsText.isNotEmpty() || leftText != null || forkable || react != null || reaction != null) {
             var keysInside by remember { mutableStateOf(false) }
             var moreOpen by remember { mutableStateOf(false) }
             LaunchedEffect(hasMore) { if (!hasMore) moreOpen = false }
             val shown = !isDesktop || last || hovered || keysInside || (moreOpen && hasMore) || reading
             val iconSize = if (isDesktop) 32.dp else MinTouchTarget
-            // A desktop shows the row on the newest reply and under the pointer; older replies read without it. It only
-            // fades, so nothing moves as the pointer passes and Tab still reaches it (one with the keyboard in it stays
-            // shown); faded out, it isn't read out either. The chosen reaction stays shown on every reply.
+            // A desktop shows the rows on the newest reply and under the pointer; older replies read without them.
+            // They only fade, so nothing moves as the pointer passes and Tab still reaches them; faded out, they
+            // take no taps and aren't read out. The chosen reaction stays shown on every reply.
             val alpha by animateFloatAsState(if (shown) 1f else 0f, label = "reply actions")
-            // Faded out, it takes no taps either: a touchscreen never hovers to show it first.
             val hidden = if (shown) Modifier else Modifier.clearAndSetSemantics {}.ignoringPresses()
             val moreLabel = stringResource(Res.string.chat_reply_more)
             val forkLabel = stringResource(Res.string.chat_branch)
-            val usageText = usage?.let { replyUsage(it.input, it.output, message.generationSeconds, message.seconds) } ?: tookText
-            val usageStyle = Theme[typography][caption].copy(fontFamily = Theme[typography][code].fontFamily)
-            BoxWithConstraints(Modifier.fillMaxWidth().trimEndTop(end = 0.dp, top = 4.dp)) {
-                val copyWidth = if (copyable) {
-                    val size = ButtonSize.Small
-                    maxOf(size.labelledIconWidth(copyLabel), size.labelledIconWidth(LocalDesignWords.current.copied)) + 2.dp
-                } else 0.dp
-                val forkWidth = if (forkable) ButtonSize.Small.labelledIconWidth(forkLabel) + 2.dp else 0.dp
-                // A menu answers at its own size: an icon on a phone, its word in a desktop's window.
-                val moreWidth = when {
-                    !hasMore -> 0.dp
-                    isDesktop -> ButtonSize.Small.labelledIconWidth(moreLabel) + 2.dp
-                    else -> iconSize + 2.dp
-                }
-                val usageMeasurer = rememberTextMeasurer()
-                val usageWidth = if (usageText != null) with(LocalDensity.current) {
-                    usageMeasurer.measure(usageText, style = usageStyle, maxLines = 1, softWrap = false).size.width.toDp()
-                } else 0.dp
-                // The chosen reaction's icon; one from another client's set with no icon to match shows as its emoji.
-                val badgeWidth = when {
-                    reaction == null -> 0.dp
-                    reactionIcon(reaction) != null -> ReplyReactionBadgeIcon + ReplyReactionBadgePadding * 2 + 2.dp
-                    else -> with(LocalDensity.current) {
-                        usageMeasurer.measure(reaction, style = Theme[typography][body], maxLines = 1, softWrap = false).size.width.toDp() +
-                            ReplyReactionBadgePadding * 2 + 2.dp
-                    }
-                }
-                val playbackWidth = if (reading) (iconSize + 2.dp) * 2 else 0.dp
-                // Copy and the fork keep their words unless they would leave the numbers nothing at all.
-                val labelled = copyWidth + forkWidth + moreWidth + badgeWidth + playbackWidth <= maxWidth
+            val copyLabel = stringResource(Res.string.chat_copy)
+            val numbersStyle = Theme[typography][caption].copy(fontFamily = Theme[typography][code].fontFamily)
+            Column(Modifier.fillMaxWidth().onFocusChanged { keysInside = it.hasFocus }.focusGroup()) {
+                if (statsText.isNotEmpty()) Text(
+                    statsText,
+                    style = numbersStyle,
+                    color = Theme[colors][textMuted],
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.fillMaxWidth().trimEndTop(end = 0.dp, top = 4.dp).alpha(alpha),
+                )
                 Row(
-                    Modifier.fillMaxWidth().onFocusChanged { keysInside = it.hasFocus }.focusGroup(),
+                    Modifier.fillMaxWidth().trimEndTop(end = 0.dp, top = if (statsText.isEmpty()) 4.dp else 2.dp),
                     horizontalArrangement = Arrangement.spacedBy(2.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    if (usageText != null) {
-                        val spoken = usage?.let { stringResource(Res.string.chat_reply_tokens_spoken, compactCount(it.input), compactCount(it.output)) }
-                        Text(
-                            usageText,
-                            style = usageStyle,
-                            color = Theme[colors][textMuted],
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.weight(1f).alpha(alpha)
-                                .then(if (shown && spoken != null) Modifier.semantics { contentDescription = spoken } else hidden),
-                        )
-                    } else {
-                        Spacer(Modifier.weight(1f))
-                    }
-                    if (timeText != null) Text(
-                        timeText,
+                    if (leftText != null) Text(
+                        leftText,
                         style = Theme[typography][caption],
                         color = Theme[colors][textTertiary],
                         maxLines = 1,
-                        modifier = Modifier.padding(start = 8.dp).alpha(alpha),
-                    )
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f).alpha(alpha),
+                    ) else {
+                        Spacer(Modifier.weight(1f))
+                    }
                     if (reading) {
                         if (readingPaused) ReplyAction(Lucide.Play, resumeReadingLabel, onResumeReading, Modifier.size(iconSize))
                         else ReplyAction(Lucide.Pause, pauseReadingLabel, onPauseReading, Modifier.size(iconSize))
                         ReplyAction(Lucide.Square, stopReadingLabel, onStopReading, Modifier.size(iconSize))
                     }
                     if (copyable) Box(hidden.alpha(alpha)) {
-                        if (labelled) CopyButton(copyText, visibleLabel = copyLabel)
-                        else CopyButton(copyText, modifier = Modifier.size(iconSize), label = copyLabel)
+                        CopyButton(copyText, modifier = Modifier.size(iconSize), label = copyLabel)
                     }
                     if (forkable) Box(hidden.alpha(alpha)) {
-                        val message = onBranch!!
-                        if (labelled) {
-                            val width = ButtonSize.Small.labelledIconWidth(forkLabel)
-                            Button(
-                                forkLabel,
-                                onClick = message,
-                                modifier = Modifier.widthIn(min = width),
-                                variant = ButtonVariant.Ghost,
-                                size = ButtonSize.Small,
-                                leadingIcon = Lucide.GitBranch,
-                                accessibleLabel = branchLabel,
-                            )
-                        } else {
-                            ReplyAction(Lucide.GitBranch, branchLabel, message, Modifier.size(iconSize))
-                        }
+                        ReplyAction(Lucide.GitBranch, branchLabel, onBranch!!, Modifier.size(iconSize))
                     }
                     if (reaction != null) ReplyReactionBadge(reaction)
                     if (hasMore) Box(hidden.alpha(alpha)) {
                         ReplyMoreMenu(
-                            actions, moreLabel, labelled, moreOpen, { moreOpen = it },
+                            actions, moreLabel, false, moreOpen, { moreOpen = it },
                             onReact = react, selectedReaction = reaction,
                         )
                     }
@@ -3381,20 +3363,6 @@ internal fun ReplyHeader(epochSeconds: Double?) {
 private fun ReplyAction(icon: ImageVector, contentDescription: String, onClick: () -> Unit, modifier: Modifier) {
     IconButton(icon, contentDescription = contentDescription, onClick = onClick, modifier = modifier, tint = Theme[colors][textTertiary], iconSize = 16.dp)
 }
-
-/** A reply's tokens, read in and written out: "18.4k ↓ · 612 ↑". */
-internal fun replyUsage(input: Long, output: Long): String = "${compactCount(input)} ↓ · ${compactCount(output)} ↑"
-
-/**
- * A reply's numbers: the tokens it read in and wrote out, then — when this device watched the turn — the speed it
- * wrote them at and how long it took: "18.4k ↓ · 612 ↑ · 175 tok/s · 4s". The speed counts the writing only
- * ([generationSeconds]), not the wait before it, as providers report it.
- */
-internal fun replyUsage(input: Long, output: Long, generationSeconds: Double?, totalSeconds: Double?): String = listOfNotNull(
-    replyUsage(input, output),
-    tokenRate(output, generationSeconds?.takeIf { it > 0 }),
-    elapsedLabel(totalSeconds?.takeIf { it > 0 }),
-).joinToString(" · ")
 
 /** When a prompt was sent or a reply finished, in small type; nothing when the setting is off or there's no time. */
 @Composable

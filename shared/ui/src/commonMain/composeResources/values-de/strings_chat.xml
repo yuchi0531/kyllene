@@ -616,4 +616,12 @@
     <string name="chat_cmd_profile_already">Schon in %1$s.</string>
     <string name="chat_cmd_help_failed">Die Befehlsliste ließ sich nicht laden. Tippe /, um es erneut zu versuchen.</string>
     <string name="chat_cmd_help_group">Befehle</string>
+    <plurals name="chat_reply_steps">
+        <item quantity="one">%d Schritt</item>
+        <item quantity="other">%d Schritte</item>
+    </plurals>
+    <string name="chat_reply_first_token">Erstes Token %1$s</string>
+    <string name="chat_reply_context">Kontext %1$d%</string>
+    <string name="chat_reply_cache_hit">Cache-Treffer %1$d%</string>
+    <string name="chat_reply_worked">Gearbeitet %1$s</string>
 </resources>

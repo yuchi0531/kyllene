@@ -56,6 +56,16 @@ class TurnStatsApi(
     suspend fun installed(url: GatewayUrl, profile: String?): ApiResult<Boolean> =
         plugins.list(url, profile).map { list -> list.any { it.name in PLUGIN_NAMES } }
 
+    /**
+     * Whether the plugin's route answers: a plugin installed while the gateway runs may have its page and
+     * route mounted only after a restart, so this says what an empty [turns] means.
+     */
+    suspend fun answers(url: GatewayUrl, profile: String?): Boolean = apiCall {
+        client.get(url.resolve("api/plugins/$PLUGIN/health")) {
+            profile?.let { parameter("profile", it) }
+        }
+    } is ApiResult.Success
+
     /** The chat's finished turns, oldest first; none when the gateway has no plugin or nothing kept. */
     suspend fun turns(url: GatewayUrl, storedSessionId: String, profile: String?): ApiResult<List<TurnStat>> = apiCall {
         client.get(url.resolve("api/plugins/$PLUGIN/turns")) {

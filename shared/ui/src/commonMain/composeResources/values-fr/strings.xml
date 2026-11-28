@@ -334,4 +334,5 @@
     <string name="settings_turn_stats_install">Installer sur la passerelle</string>
     <string name="settings_turn_stats_failed">Le plugin n’a pas été installé : %1$s</string>
     <string name="settings_turn_stats_off">Désactivé : les nouveaux tours ne gardent rien, les anciens n’affichent aucun chiffre.</string>
+    <string name="settings_turn_stats_restart">Sur la passerelle, mais sa route ne répond qu’après un redémarrage.</string>
 </resources>

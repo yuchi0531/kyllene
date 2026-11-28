@@ -616,4 +616,12 @@
     <string name="chat_cmd_profile_already">Ya estás en %1$s.</string>
     <string name="chat_cmd_help_failed">No se pudo cargar la lista de comandos. Escribe / para reintentar.</string>
     <string name="chat_cmd_help_group">Comandos</string>
+    <plurals name="chat_reply_steps">
+        <item quantity="one">%d paso</item>
+        <item quantity="other">%d pasos</item>
+    </plurals>
+    <string name="chat_reply_first_token">Primer token %1$s</string>
+    <string name="chat_reply_context">Contexto %1$d%</string>
+    <string name="chat_reply_cache_hit">Aciertos de caché %1$d%</string>
+    <string name="chat_reply_worked">Trabajó %1$s</string>
 </resources>
