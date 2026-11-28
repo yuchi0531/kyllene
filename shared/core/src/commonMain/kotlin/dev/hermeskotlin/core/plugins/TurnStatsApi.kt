@@ -8,6 +8,7 @@ import dev.hermeskotlin.core.network.ApiResult
 import dev.hermeskotlin.core.network.HermesJson
 import dev.hermeskotlin.core.network.apiCall
 import dev.hermeskotlin.core.network.map
+import dev.hermeskotlin.core.rpc.JsonRpcClient
 import dev.hermeskotlin.core.rpc.RpcException
 import io.ktor.client.HttpClient
 import io.ktor.client.request.get
@@ -53,7 +54,7 @@ class TurnStatsApi(
 
     /** Whether the gateway serves the plugin to [profile]. */
     suspend fun installed(url: GatewayUrl, profile: String?): ApiResult<Boolean> =
-        plugins.list(url, profile).map { list -> list.any { it.name == PLUGIN } }
+        plugins.list(url, profile).map { list -> list.any { it.name in PLUGIN_NAMES } }
 
     /** The chat's finished turns, oldest first; none when the gateway has no plugin or nothing kept. */
     suspend fun turns(url: GatewayUrl, storedSessionId: String, profile: String?): ApiResult<List<TurnStat>> = apiCall {
@@ -84,48 +85,64 @@ class TurnStatsApi(
     suspend fun install(url: GatewayUrl, profile: String?) {
         val rpc = (connection?.state?.value as? ConnectionState.Connected)?.client
             ?: throw RpcException(0, "Not connected to the gateway.")
-        fun JsonObjectBuilder.scoped() = profile?.let { put("profile", it) }
-        val switchedOn = try {
-            val reply = rpc.request(
+        // A copy already installed but switched off only needs switching on.
+        if (switchOn(rpc, profile) && rescanned(url, profile)) return
+        val installed = runCatching {
+            rpc.request(
                 "plugins.manage",
                 buildJsonObject {
-                    put("action", "toggle")
-                    put("name", PLUGIN)
+                    put("action", "install")
+                    put("identifier", PLUGIN_REPO)
+                    // A reviewed commit, never whatever the branch holds today: this code runs on the gateway.
+                    put("ref", PLUGIN_REF)
                     put("enable", true)
-                    scoped()
+                    // A copy from before — installed by hand, or by an attempt that never switched it on — is
+                    // replaced in place: the gateway refuses a plain install of one that already exists.
+                    put("force", true)
+                    profile?.let { put("profile", it) }
                 },
+                timeoutMs = INSTALL_TIMEOUT_MS,
             )
-            ((reply as? JsonObject)?.get("ok") as? JsonPrimitive)?.booleanOrNull == true
-        } catch (e: kotlinx.coroutines.CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            // Refused, or no answer in time: installing still can.
-            false
         }
-        if (switchedOn && rescanned(url, profile)) return
-        rpc.request(
+        // Installing writes the enabled set too; a gateway that only does so on a toggle gets one more, and
+        // the list decides.
+        switchOn(rpc, profile)
+        if (!rescanned(url, profile)) {
+            installed.exceptionOrNull()?.let { throw RpcException(0, it.message ?: "") }
+            throw RpcException(0, "The gateway installed $PLUGIN but doesn't list it yet. Restart the gateway, then check again.")
+        }
+    }
+
+    /** `plugins.manage toggle enable`: true when the gateway says it took. */
+    private suspend fun switchOn(rpc: JsonRpcClient, profile: String?): Boolean = try {
+        val reply = rpc.request(
             "plugins.manage",
             buildJsonObject {
-                put("action", "install")
-                put("identifier", PLUGIN_REPO)
-                // A reviewed commit, never whatever the branch holds today: this code runs on the gateway.
-                put("ref", PLUGIN_REF)
+                put("action", "toggle")
+                put("name", PLUGIN)
                 put("enable", true)
-                scoped()
+                profile?.let { put("profile", it) }
             },
-            timeoutMs = INSTALL_TIMEOUT_MS,
         )
-        rescanned(url, profile)
+        ((reply as? JsonObject)?.get("ok") as? JsonPrimitive)?.booleanOrNull == true
+    } catch (e: kotlinx.coroutines.CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        // Refused (a name it doesn't have yet, say), or no answer in time: installing still can.
+        false
     }
 
     /** Reads the gateway's plugin list again, so [installed] finds what was just put there. */
     private suspend fun rescanned(url: GatewayUrl, profile: String?): Boolean =
-        plugins.list(url, profile).let { list -> (list as? ApiResult.Success)?.value?.any { it.name == PLUGIN } == true }
+        plugins.list(url, profile).let { list -> (list as? ApiResult.Success)?.value?.any { it.name in PLUGIN_NAMES } == true }
 
     companion object {
         const val PLUGIN = "turn-stats"
+
+        /** Every name a copy answers to: the manifest's, and the directory an older install left it in. */
+        private val PLUGIN_NAMES = setOf(PLUGIN, "hermes-plugin-turn-stats")
         const val PLUGIN_REPO = "https://github.com/yuchi0531/hermes-plugin-turn-stats"
-        const val PLUGIN_REF = "ab9f1cf5a4b023f42cf0a3fa1a41c79b1a11d82f"
+        const val PLUGIN_REF = "29c1afad0722be23e93bea46b34923d93795732b"
 
         /** Installing clones a repository and loads it, which can take longer than a chat call. */
         private const val INSTALL_TIMEOUT_MS = 90_000L
