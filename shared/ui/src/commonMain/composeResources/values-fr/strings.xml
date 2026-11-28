@@ -326,4 +326,11 @@
     <string name="settings_genui_disabled">La compétence des cartes est sur cette passerelle, mais désactivée là-bas.</string>
     <string name="settings_genui_failed">La compétence des cartes n’a pas été installée : %1$s</string>
     <string name="settings_genui_install_row">Installer la compétence des cartes sur la passerelle</string>
+    <string name="settings_turn_stats">Durées de réponse</string>
+    <string name="settings_turn_stats_checking">Vérification de la passerelle…</string>
+    <string name="settings_turn_stats_installed">La passerelle garde ce que chaque tour a pris.</string>
+    <string name="settings_turn_stats_missing">Pas encore sur cette passerelle : les réponses passées n’ont ni jetons ni durée.</string>
+    <string name="settings_turn_stats_installing">Installation sur la passerelle…</string>
+    <string name="settings_turn_stats_install">Installer sur la passerelle</string>
+    <string name="settings_turn_stats_failed">Le plugin n’a pas été installé : %1$s</string>
 </resources>

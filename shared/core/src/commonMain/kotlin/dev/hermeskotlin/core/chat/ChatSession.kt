@@ -81,6 +81,11 @@ class ChatSession(
     private val risks: ToolRiskStore? = null,
     /** Dates what this device sends and sees finish; live events carry no time of their own. */
     private val clock: Clock = Clock.System,
+    /**
+     * What the gateway's turn-stats plugin kept of this chat's turns, when the gateway has it: a reply read
+     * back from the transcript then shows what its turn took. Null without the plugin.
+     */
+    private val turnStatsLookup: (suspend (GatewayUrl, String, String?) -> List<TurnStat>)? = null,
     /** For a new chat: the working folder it starts in (a project's), or null for the profile's default. See [startIn]. */
     private var cwd: String? = null,
     /** The device's copy of the transcript, shown while the gateway can't be read. */
@@ -166,6 +171,9 @@ class ChatSession(
 
     /** The stored rows loaded so far, oldest first: the newest page and any older ones scrolled back to. */
     private var rows: List<SessionMessage> = emptyList()
+
+    /** This chat's turns as the gateway's turn-stats plugin kept them; empty without it. */
+    private var turnStats: List<TurnStat> = emptyList()
 
     /** The session the newest page was read from; prompts stored under an older one can't be cut at. */
     private var rowsSessionId: String? = null
@@ -2993,6 +3001,9 @@ class ChatSession(
                 rows = joined ?: if (full) page.fromFirstTurn() else page
                 rowsSessionId = result.value.sessionId
                 olderSkew = 0
+                // Before the rows are laid out, so replies come with what their turns took. A gateway without
+                // the plugin, or one that answers slowly, only leaves the numbers out.
+                turnStats = turnStatsOf(id)
                 showRows(flagged, older)
                 saveCopy(id, rows, rowsSessionId)
             }
@@ -3019,6 +3030,12 @@ class ChatSession(
                 }
             }
         }
+    }
+
+    /** The chat's turns from the gateway's turn-stats plugin; empty when it has none, or can't be asked now. */
+    private suspend fun turnStatsOf(id: String): List<TurnStat> {
+        val lookup = turnStatsLookup ?: return emptyList()
+        return withTimeoutOrNull(TURN_STATS_WAIT_MS) { runCatching { lookup(gateway, id, profile) }.getOrNull() }.orEmpty()
     }
 
     /** The last saved copy's row count, newest row ID and user reactions. */
@@ -3141,7 +3158,9 @@ class ChatSession(
             state.messages.filter { it.isLocalOnly }
         }
         // The running turn's saved steps apart from the reply before them, to fold into its live reply below.
-        val stored = historyToMessages(rows, rowsSessionId, startedAt).withRisks(flagged)
+        val stored = historyToMessages(rows, rowsSessionId, startedAt)
+            .map { it.withTurnStat(turnStats) }
+            .withRisks(flagged)
         // A prompt sent without a reply that the transcript now has arrived after all.
         val storedPrompts = stored.mapNotNull { (it as? ChatMessage.User)?.text }
         // Only the gateway's transcript says a prompt arrived; the saved copy is from before it.
@@ -3913,3 +3932,6 @@ private val ChatMessage.isLocalOnly: Boolean
         is ChatMessage.Event -> false
         is ChatMessage.Command -> true
     }
+
+/** How long the transcript waits for the gateway's turn stats before showing the rows without them. */
+private const val TURN_STATS_WAIT_MS = 4_000L

@@ -16,6 +16,7 @@ import dev.hermeskotlin.core.gateway.ProbeResult
 import dev.hermeskotlin.core.gateway.SavedGateway
 import dev.hermeskotlin.core.network.ApiResult
 import dev.hermeskotlin.core.plugins.NextPromptApi
+import dev.hermeskotlin.core.plugins.TurnStatsApi
 import kotlinx.coroutines.CancellationException
 import dev.hermeskotlin.core.push.PushPluginReply
 import dev.hermeskotlin.core.push.PushSetup
@@ -38,6 +39,15 @@ import kotlinx.coroutines.launch
 
 /** Who is signed in where, for the Settings account and about sections. */
 data class GatewayInfo(val userLabel: String? = null, val version: String? = null)
+
+/** Where the turn-stats plugin, which a reply's numbers come from, stands on the gateway. */
+sealed interface TurnStatsPlugin {
+    data object Checking : TurnStatsPlugin
+    data object Installed : TurnStatsPlugin
+    data object Missing : TurnStatsPlugin
+    data object Installing : TurnStatsPlugin
+    data class Failed(val message: String) : TurnStatsPlugin
+}
 
 /** Where the Next Prompt plugin, which Suggested replies needs, stands on the gateway. */
 sealed interface SuggestionsPlugin {
@@ -86,6 +96,7 @@ class SettingsViewModel(
     private val sessionsApi: SessionsApi,
     private val nextPrompt: NextPromptApi,
     private val capabilities: CapabilitiesApi,
+    private val turnStats: TurnStatsApi,
 ) : ViewModel() {
 
     /** The chat background's encoded image, or null when there's none (or it isn't read yet). */
@@ -126,6 +137,12 @@ class SettingsViewModel(
     val suggestions: StateFlow<SuggestionsPlugin> = _suggestions.asStateFlow()
     private var suggestionsJob: Job? = null
 
+    private val _turnStatsPlugin = MutableStateFlow<TurnStatsPlugin>(TurnStatsPlugin.Checking)
+
+    /** Whether the gateway has the turn-stats plugin, which a reply's tokens and time come from. */
+    val turnStatsPlugin: StateFlow<TurnStatsPlugin> = _turnStatsPlugin.asStateFlow()
+    private var turnStatsJob: Job? = null
+
     private val _genUiSkill = MutableStateFlow<GenUiSkill>(GenUiSkill.Checking)
 
     /** Whether the gateway has the skill that teaches the agent the app's generative-UI cards. */
@@ -139,6 +156,7 @@ class SettingsViewModel(
         bound = gateway
         boundProfile = profile
         checkSuggestions()
+        checkTurnStats()
         checkGenUiSkill()
         if (sameGateway) return
         _gateway.value = GatewayInfo()
@@ -206,6 +224,44 @@ class SettingsViewModel(
     }
 
     /** Looks again whether the gateway has the Kyllene cards skill. */
+    fun checkTurnStats() {
+        val url = bound?.gatewayUrl ?: return
+        val profile = boundProfile
+        if (_turnStatsPlugin.value == TurnStatsPlugin.Installing) return
+        turnStatsJob?.cancel()
+        _turnStatsPlugin.value = TurnStatsPlugin.Checking
+        turnStatsJob = viewModelScope.launch {
+            _turnStatsPlugin.value = turnStatsState(url, profile)
+        }
+    }
+
+    private suspend fun turnStatsState(url: GatewayUrl, profile: String?): TurnStatsPlugin =
+        when (val found = turnStats.installed(url, profile)) {
+            is ApiResult.Success -> if (found.value) TurnStatsPlugin.Installed else TurnStatsPlugin.Missing
+            else -> TurnStatsPlugin.Missing
+        }
+
+    /** Puts the plugin on the gateway, then says where it stands. */
+    fun installTurnStats() {
+        val url = bound?.gatewayUrl ?: return
+        val profile = boundProfile
+        if (_turnStatsPlugin.value == TurnStatsPlugin.Installing) return
+        turnStatsJob?.cancel()
+        _turnStatsPlugin.value = TurnStatsPlugin.Installing
+        turnStatsJob = viewModelScope.launch {
+            val state = runCatching { turnStats.install(url, profile) }.fold(
+                onSuccess = { turnStatsState(url, profile) },
+                onFailure = { TurnStatsPlugin.Failed(it.message ?: "") },
+            )
+            _turnStatsPlugin.value = if (state is TurnStatsPlugin.Failed) {
+                val now = turnStatsState(url, profile)
+                if (now == TurnStatsPlugin.Installed) now else state
+            } else {
+                state
+            }
+        }
+    }
+
     fun checkGenUiSkill() {
         val url = bound?.gatewayUrl ?: return
         val profile = boundProfile

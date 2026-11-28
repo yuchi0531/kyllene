@@ -290,6 +290,7 @@ fun SettingsScreen(
     val language = rememberLanguageChoice()
     val suggestions by viewModel.suggestions.collectAsStateWithLifecycle()
     val genUiSkill by viewModel.genUiSkill.collectAsStateWithLifecycle()
+    val turnStatsPlugin by viewModel.turnStatsPlugin.collectAsStateWithLifecycle()
     LaunchedEffect(gateway, profile) { viewModel.bind(gateway, profile) }
     PlatformBackHandler(enabled = !checkOpen && !phoneToolsOpen && !appIconOpen && !startInstructionOpen && !callTargetOpen && !languageOpen && !connectedDevicesOpen && !sidebarPagesOpen && !creditsOpen, onBack = onBack)
     // A page opened over Settings takes the keyboard from the search, so nothing typed there lands in a hidden query.
@@ -337,6 +338,9 @@ fun SettingsScreen(
         onInstallSuggestions = viewModel::installSuggestions,
         onCheckSuggestions = viewModel::checkSuggestions,
         genUiSkill = genUiSkill,
+        turnStatsPlugin = turnStatsPlugin,
+        onInstallTurnStats = viewModel::installTurnStats,
+        onCheckTurnStats = viewModel::checkTurnStats,
         onInstallGenUiSkill = viewModel::installGenUiSkill,
         onSetGenUiSkillEnabled = viewModel::setGenUiSkillEnabled,
         onCheckGenUiSkill = viewModel::checkGenUiSkill,
@@ -497,6 +501,10 @@ internal fun SettingsView(
     onCheckSuggestions: () -> Unit = {},
     /** Whether the gateway has the skill that teaches the agent Kyllene's cards. */
     genUiSkill: GenUiSkill = GenUiSkill.Checking,
+    /** Whether the gateway has the plugin that keeps what each turn took. */
+    turnStatsPlugin: TurnStatsPlugin = TurnStatsPlugin.Checking,
+    onInstallTurnStats: () -> Unit = {},
+    onCheckTurnStats: () -> Unit = {},
     onInstallGenUiSkill: () -> Unit = {},
     onSetGenUiSkillEnabled: (Boolean) -> Unit = {},
     onCheckGenUiSkill: () -> Unit = {},
@@ -829,6 +837,33 @@ internal fun SettingsView(
                     if (genUiSkill is GenUiSkill.Failed) {
                         Divider()
                         ActionRow(stringResource(Res.string.common_check_again), Lucide.RefreshCw, onClick = onCheckGenUiSkill)
+                    }
+                    Divider()
+                    Field(
+                        title = stringResource(Res.string.settings_turn_stats),
+                        detail = turnStatsDetail(turnStatsPlugin),
+                    ) {
+                        when (turnStatsPlugin) {
+                            TurnStatsPlugin.Installed -> Unit
+                            TurnStatsPlugin.Installing -> Button(
+                                stringResource(Res.string.settings_turn_stats_install),
+                                onClick = {},
+                                variant = ButtonVariant.Ghost,
+                                size = ButtonSize.Small,
+                                loading = true,
+                            )
+                            else -> Button(
+                                stringResource(Res.string.settings_turn_stats_install),
+                                onClick = onInstallTurnStats,
+                                variant = ButtonVariant.Ghost,
+                                size = ButtonSize.Small,
+                                leadingIcon = Lucide.Download,
+                            )
+                        }
+                    }
+                    if (turnStatsPlugin is TurnStatsPlugin.Failed) {
+                        Divider()
+                        ActionRow(stringResource(Res.string.common_check_again), Lucide.RefreshCw, onClick = onCheckTurnStats)
                     }
                 }
 
@@ -1191,6 +1226,16 @@ private fun genUiSkillDetail(skill: GenUiSkill): String = when (skill) {
     GenUiSkill.Disabled -> stringResource(Res.string.settings_genui_disabled)
     GenUiSkill.Missing, GenUiSkill.Checking -> stringResource(Res.string.settings_genui_detail)
     is GenUiSkill.Failed -> stringResource(Res.string.settings_genui_failed, skill.message ?: stringResource(Res.string.app_suggestions_no_reason))
+}
+
+/** What the reply-timings row says: where the plugin stands on the gateway. */
+@Composable
+private fun turnStatsDetail(plugin: TurnStatsPlugin): String = when (plugin) {
+    TurnStatsPlugin.Checking -> stringResource(Res.string.settings_turn_stats_checking)
+    TurnStatsPlugin.Installed -> stringResource(Res.string.settings_turn_stats_installed)
+    TurnStatsPlugin.Missing -> stringResource(Res.string.settings_turn_stats_missing)
+    TurnStatsPlugin.Installing -> stringResource(Res.string.settings_turn_stats_installing)
+    is TurnStatsPlugin.Failed -> stringResource(Res.string.settings_turn_stats_failed, plugin.message)
 }
 
 /** What Notifications anywhere does, or where its setup on the gateway stands. */

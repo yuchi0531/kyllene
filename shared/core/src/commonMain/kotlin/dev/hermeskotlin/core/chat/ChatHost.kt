@@ -31,6 +31,8 @@ class ChatHost(
     private val cache: OfflineCache? = null,
     /** Where the instruction a new chat starts with comes from (see [startInstruction]). */
     private val settings: SettingsStore? = null,
+    /** What the gateway's turn-stats plugin kept of a chat's turns; null without the plugin. */
+    private val turnStatsLookup: (suspend (GatewayUrl, String, String?) -> List<TurnStat>)? = null,
 ) {
     /** What a new chat started on this device tells the agent first: the setting, read when the chat is created. */
     val startInstruction: () -> String? = { settings?.startInstruction() }
@@ -100,6 +102,7 @@ class ChatHost(
         return ChatSession(
             gateway, storedSessionId, title, connection, sessions, childScope, profile, risks, cwd = cwd, cache = cache,
             sideTasks = key?.let(sideTasks::remove).orEmpty(), startInstruction = startInstruction, ownerVersion = _ownerVersion.value,
+            turnStatsLookup = turnStatsLookup,
             dismissedSideTaskIds = key?.let(dismissedSideTasks::remove).orEmpty(),
         )
             .also { it.start() }

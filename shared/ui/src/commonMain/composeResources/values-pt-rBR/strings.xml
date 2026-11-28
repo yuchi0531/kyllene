@@ -326,4 +326,11 @@
     <string name="settings_genui_disabled">A skill de cartões está neste gateway, mas desligada lá.</string>
     <string name="settings_genui_failed">A skill de cartões não foi instalada: %1$s</string>
     <string name="settings_genui_install_row">Instalar a skill de cartões no gateway</string>
+    <string name="settings_turn_stats">Tempos de resposta</string>
+    <string name="settings_turn_stats_checking">Verificando o gateway…</string>
+    <string name="settings_turn_stats_installed">O gateway guarda o que cada turno levou.</string>
+    <string name="settings_turn_stats_missing">Ainda não está neste gateway: as respostas anteriores não têm tokens nem tempo.</string>
+    <string name="settings_turn_stats_installing">Instalando no gateway…</string>
+    <string name="settings_turn_stats_install">Instalar no gateway</string>
+    <string name="settings_turn_stats_failed">O plugin não foi instalado: %1$s</string>
 </resources>

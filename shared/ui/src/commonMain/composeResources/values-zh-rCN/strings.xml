@@ -324,4 +324,11 @@
     <string name="settings_genui_disabled">卡片技能在此网关上，但已停用。</string>
     <string name="settings_genui_failed">卡片技能未安装：%1$s</string>
     <string name="settings_genui_install_row">在网关安装卡片技能</string>
+    <string name="settings_turn_stats">回复耗时</string>
+    <string name="settings_turn_stats_checking">正在检查网关…</string>
+    <string name="settings_turn_stats_installed">网关会记录每个轮次耗时多少。</string>
+    <string name="settings_turn_stats_missing">此网关尚未安装：以往的回复没有 token 和耗时。</string>
+    <string name="settings_turn_stats_installing">正在网关安装…</string>
+    <string name="settings_turn_stats_install">在网关安装</string>
+    <string name="settings_turn_stats_failed">插件未安装：%1$s</string>
 </resources>

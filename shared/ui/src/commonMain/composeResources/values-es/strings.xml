@@ -328,4 +328,11 @@
     <string name="settings_genui_disabled">La skill de tarjetas está en esta pasarela, pero desactivada allí.</string>
     <string name="settings_genui_failed">La skill de tarjetas no se instaló: %1$s</string>
     <string name="settings_genui_install_row">Instalar la skill de tarjetas en la pasarela</string>
+    <string name="settings_turn_stats">Tiempos de respuesta</string>
+    <string name="settings_turn_stats_checking">Comprobando la pasarela…</string>
+    <string name="settings_turn_stats_installed">La pasarela guarda lo que tardó cada turno.</string>
+    <string name="settings_turn_stats_missing">Aún no está en esta pasarela: las respuestas anteriores no tienen tokens ni tiempo.</string>
+    <string name="settings_turn_stats_installing">Instalando en la pasarela…</string>
+    <string name="settings_turn_stats_install">Instalar en la pasarela</string>
+    <string name="settings_turn_stats_failed">El plugin no se instaló: %1$s</string>
 </resources>

@@ -326,4 +326,11 @@
     <string name="settings_genui_disabled">Der Karten-Skill ist auf diesem Gateway, aber dort ausgeschaltet.</string>
     <string name="settings_genui_failed">Der Karten-Skill wurde nicht installiert: %1$s</string>
     <string name="settings_genui_install_row">Karten-Skill auf dem Gateway installieren</string>
+    <string name="settings_turn_stats">Antwortzeiten</string>
+    <string name="settings_turn_stats_checking">Gateway wird geprüft…</string>
+    <string name="settings_turn_stats_installed">Der Gateway hält fest, was jeder Turn gebraucht hat.</string>
+    <string name="settings_turn_stats_missing">Noch nicht auf diesem Gateway: ältere Antworten haben dann weder Tokens noch Zeit.</string>
+    <string name="settings_turn_stats_installing">Wird auf dem Gateway installiert…</string>
+    <string name="settings_turn_stats_install">Auf dem Gateway installieren</string>
+    <string name="settings_turn_stats_failed">Das Plugin wurde nicht installiert: %1$s</string>
 </resources>

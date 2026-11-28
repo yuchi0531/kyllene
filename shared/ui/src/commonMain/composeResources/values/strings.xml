@@ -328,4 +328,11 @@
     <!-- Desktop push reception. -->
     <string name="plugin_notifications_what_desktop">It watches your bots' chats and sends each new reply to this computer while Kyllene is running, end-to-end encrypted through ntfy.sh.</string>
     <string name="settings_notifications_anywhere_desktop_detail">Hear from your bots even off your gateway's network, end-to-end encrypted through ntfy.sh. Installs the herald-push plugin on the gateway. Receives while Kyllene is running.</string>
+    <string name="settings_turn_stats">Reply timings</string>
+    <string name="settings_turn_stats_checking">Checking the gateway…</string>
+    <string name="settings_turn_stats_installed">The gateway keeps what each turn took.</string>
+    <string name="settings_turn_stats_missing">Not on this gateway yet, so past replies keep no tokens or time.</string>
+    <string name="settings_turn_stats_installing">Installing on the gateway…</string>
+    <string name="settings_turn_stats_install">Install on the gateway</string>
+    <string name="settings_turn_stats_failed">The plugin wasn’t installed: %1$s</string>
 </resources>

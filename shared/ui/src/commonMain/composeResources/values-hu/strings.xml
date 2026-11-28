@@ -326,4 +326,11 @@
     <string name="settings_genui_disabled">A kártyákhoz való készség megvan ezen az átjárón, de ott ki van kapcsolva.</string>
     <string name="settings_genui_failed">A kártyákhoz való készség nem települt: %1$s</string>
     <string name="settings_genui_install_row">A kártyákhoz való készség telepítése az átjáróra</string>
+    <string name="settings_turn_stats">Válaszidők</string>
+    <string name="settings_turn_stats_checking">Átjáró ellenőrzése…</string>
+    <string name="settings_turn_stats_installed">Az átjáró megjegyzi, mennyi időt vett igénybe minden turn.</string>
+    <string name="settings_turn_stats_missing">Még nincs ezen az átjárón: a korábbi válaszokhoz nincs token és idő.</string>
+    <string name="settings_turn_stats_installing">Telepítés az átjáróra…</string>
+    <string name="settings_turn_stats_install">Telepítés az átjáróra</string>
+    <string name="settings_turn_stats_failed">A beépülő modul nem települt: %1$s</string>
 </resources>

@@ -11,6 +11,7 @@ import dev.hermeskotlin.core.cache.OfflineDatabase
 import dev.hermeskotlin.core.chat.AttentionTracker
 import dev.hermeskotlin.core.phone.AgentScreens
 import dev.hermeskotlin.core.chat.ChatHost
+import dev.hermeskotlin.core.network.ApiResult
 import dev.hermeskotlin.core.chat.ChatLinks
 import dev.hermeskotlin.core.chat.DraftStore
 import dev.hermeskotlin.core.chat.SessionWatcher
@@ -22,6 +23,7 @@ import dev.hermeskotlin.core.chat.ToolRiskStore
 import dev.hermeskotlin.core.capabilities.CapabilitiesApi
 import dev.hermeskotlin.core.capabilities.SkillsHubApi
 import dev.hermeskotlin.core.plugins.NextPromptApi
+import dev.hermeskotlin.core.plugins.TurnStatsApi
 import dev.hermeskotlin.core.plugins.PluginsApi
 import dev.hermeskotlin.core.cron.CronApi
 import dev.hermeskotlin.core.insights.InsightsApi
@@ -103,6 +105,7 @@ val coreModule = module {
     single { SkillsHubApi(get()) }
     single { PluginsApi(get()) }
     single { NextPromptApi(get(), get(), get()) }
+    single { TurnStatsApi(get(), get(), get()) }
     single { InsightsApi(get()) }
     single { ConfigApi(get()) }
     single { LastChatStore(get()) }
@@ -121,7 +124,15 @@ val coreModule = module {
     }
     single { ToolRiskStore(get()) }
     single { OfflineCache(get<OfflineDatabase>().dao(), get()) { getTimeMillis() } }
-    single { ChatHost(get(), get(), get(), get(), get(), get()) }
+    single {
+        val stats: TurnStatsApi = get()
+        ChatHost(
+            get(), get(), get(), get(), get(), get(),
+            turnStatsLookup = { url, sessionId, profile ->
+                (stats.turns(url, sessionId, profile) as? ApiResult.Success)?.value.orEmpty()
+            },
+        )
+    }
     single { ActiveSessions(get(), get()) }
     single(createdAtStart = true) { AttentionTracker(get(), get(), get(), get()) }
     single(createdAtStart = true) { SessionWatcher(get(), get(), get(), get(), get()) }

@@ -611,6 +611,23 @@ private val CORRECTION_FRAME = Regex("""^\[OUT-OF-BAND USER MESSAGE[^\]]*]\s*([\
 /** A correction's stored row → what the person typed; anything else unchanged. */
 internal fun unwrapCorrection(text: String): String = CORRECTION_FRAME.find(text)?.groupValues?.get(1) ?: text
 
+/**
+ * A stored reply, given what the gateway's turn-stats plugin kept of its turn, matched by when it ended:
+ * the reply row's own time is a second or two after the turn closed, hence the slack ([TurnStat]).
+ */
+internal fun ChatMessage.withTurnStat(stats: List<TurnStat>): ChatMessage {
+    if (this !is ChatMessage.Assistant || stats.isEmpty()) return this
+    val ended = timestamp ?: return this
+    val stat = stats.at(ended) ?: return this
+    val length = stat.seconds.takeIf { it > 0 }
+    return copy(
+        usage = usage ?: stat.usage,
+        // What this device timed itself is closer than the plugin's: a reply that was watched keeps its own.
+        seconds = seconds ?: length,
+        generationSeconds = generationSeconds ?: length,
+    )
+}
+
 /** How long a stored turn took: from the prompt it answered to its last row, when both are dated. */
 internal fun turnLength(promptAt: Double?, endedAt: Double?): Double? =
     if (promptAt != null && endedAt != null && endedAt > promptAt && promptAt > 0) endedAt - promptAt else null

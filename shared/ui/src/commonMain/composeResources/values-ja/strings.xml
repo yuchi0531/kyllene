@@ -326,4 +326,11 @@
     <string name="update_release_history">リリース履歴</string>
     <string name="plugin_notifications_what_desktop">ボットのチャットを見て、新しい返信をこのコンピューターに届けます（Kyllene の実行中のみ、ntfy.sh 経由のエンドツーエンド暗号化）。</string>
     <string name="settings_notifications_anywhere_desktop_detail">ゲートウェイのネットワーク外でも、ntfy.sh 経由のエンドツーエンド暗号化でボットから通知を受けます。ゲートウェイに herald-push プラグインを導入します。Kyllene の実行中に受信します。</string>
+    <string name="settings_turn_stats">返信の統計</string>
+    <string name="settings_turn_stats_checking">ゲートウェイを確認中…</string>
+    <string name="settings_turn_stats_installed">ゲートウェイが各ターンの所要量を記録します。</string>
+    <string name="settings_turn_stats_missing">このゲートウェイには未導入のため、過去の返信にはトークン数も所要時間も残りません。</string>
+    <string name="settings_turn_stats_installing">ゲートウェイにインストール中…</string>
+    <string name="settings_turn_stats_install">ゲートウェイにインストール</string>
+    <string name="settings_turn_stats_failed">プラグインをインストールできませんでした: %1$s</string>
 </resources>
