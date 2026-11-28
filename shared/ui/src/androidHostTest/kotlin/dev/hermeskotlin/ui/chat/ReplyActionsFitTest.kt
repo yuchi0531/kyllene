@@ -112,12 +112,12 @@ class ReplyActionsFitTest {
             }
         }
 
+        // The fork is its own button in the row; the menu holds what's left.
+        composeRule.onNodeWithContentDescription("Branch from here").assertExists()
         composeRule.onNodeWithContentDescription("More").performClick()
         val touch = with(composeRule.density) { 48.dp.toPx() }
-        for (action in listOf("Branch from here", "Regenerate")) {
-            val bounds = composeRule.onNodeWithText(action).fetchSemanticsNode().boundsInRoot
-            assertTrue(bounds.height >= touch - 1, "$action should have a full-height touch row")
-        }
+        val bounds = composeRule.onNodeWithText("Regenerate").fetchSemanticsNode().boundsInRoot
+        assertTrue(bounds.height >= touch - 1, "Regenerate should have a full-height touch row")
     }
 
     /** Registers the Compose host activity Robolectric would otherwise fail to resolve. */

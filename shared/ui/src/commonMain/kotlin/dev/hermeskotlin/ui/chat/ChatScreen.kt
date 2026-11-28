@@ -3231,15 +3231,23 @@ internal fun AssistantReply(
             }
         }
         val usage = message.usage?.takeIf { settings.showUsage && !message.streaming }
+        // A gateway that sends no token counts still leaves the turn's length, which this device timed itself.
+        val tookText = if (settings.showUsage && usage == null) elapsedLabel(message.seconds?.takeIf { !message.streaming }) else null
+        // The fork stands in the row itself, so the menu holds the rest.
         val actions = if (actionable) listOfNotNull(
-            onBranch?.let { RowMenuItem(branchLabel, Lucide.GitBranch, run = it) },
             onRegenerate?.let { RowMenuItem(regenerateLabel, Lucide.RefreshCw, run = it) },
             onReadAloud?.takeIf { !reading && speakable }?.let { read -> RowMenuItem(readAloudLabel, Lucide.Volume2) { read(text) } },
         ) else emptyList()
         val react = onReact.takeIf { !message.streaming && message.reactionRowId != null }
         val reaction = message.userReaction.takeUnless { message.streaming }
         val hasMore = actions.isNotEmpty() || react != null
-        if (copyable || usage != null || react != null || reaction != null) {
+        val forkable = actionable && onBranch != null
+        // When the reply ended, what its turn took, and what can be done with it: Copy, a fork of the chat from here.
+        val timeText = message.timestamp?.takeIf { settings.showTimestamps && !message.streaming }?.let { at ->
+            val use24 = uses24HourClock()
+            remember(at, use24) { messageTime(at, use24) }.takeIf { it.isNotEmpty() }
+        }
+        if (copyable || usage != null || tookText != null || timeText != null || forkable || react != null || reaction != null) {
             var keysInside by remember { mutableStateOf(false) }
             var moreOpen by remember { mutableStateOf(false) }
             LaunchedEffect(hasMore) { if (!hasMore) moreOpen = false }
@@ -3252,14 +3260,21 @@ internal fun AssistantReply(
             // Faded out, it takes no taps either: a touchscreen never hovers to show it first.
             val hidden = if (shown) Modifier else Modifier.clearAndSetSemantics {}.ignoringPresses()
             val moreLabel = stringResource(Res.string.chat_reply_more)
-            val usageText = usage?.let { replyUsage(it.input, it.output, message.generationSeconds, message.seconds) }
+            val forkLabel = stringResource(Res.string.chat_branch)
+            val usageText = usage?.let { replyUsage(it.input, it.output, message.generationSeconds, message.seconds) } ?: tookText
             val usageStyle = Theme[typography][caption].copy(fontFamily = Theme[typography][code].fontFamily)
             BoxWithConstraints(Modifier.fillMaxWidth().trimEndTop(end = 0.dp, top = 4.dp)) {
                 val copyWidth = if (copyable) {
                     val size = ButtonSize.Small
                     maxOf(size.labelledIconWidth(copyLabel), size.labelledIconWidth(LocalDesignWords.current.copied)) + 2.dp
                 } else 0.dp
-                val moreWidth = if (hasMore) ButtonSize.Small.labelledIconWidth(moreLabel) + 2.dp else 0.dp
+                val forkWidth = if (forkable) ButtonSize.Small.labelledIconWidth(forkLabel) + 2.dp else 0.dp
+                // A menu answers at its own size: an icon on a phone, its word in a desktop's window.
+                val moreWidth = when {
+                    !hasMore -> 0.dp
+                    isDesktop -> ButtonSize.Small.labelledIconWidth(moreLabel) + 2.dp
+                    else -> iconSize + 2.dp
+                }
                 val usageMeasurer = rememberTextMeasurer()
                 val usageWidth = if (usageText != null) with(LocalDensity.current) {
                     usageMeasurer.measure(usageText, style = usageStyle, maxLines = 1, softWrap = false).size.width.toDp()
@@ -3274,14 +3289,15 @@ internal fun AssistantReply(
                     }
                 }
                 val playbackWidth = if (reading) (iconSize + 2.dp) * 2 else 0.dp
-                val labelled = copyWidth + moreWidth + usageWidth + badgeWidth + playbackWidth <= maxWidth
+                // Copy and the fork keep their words unless they would leave the numbers nothing at all.
+                val labelled = copyWidth + forkWidth + moreWidth + badgeWidth + playbackWidth <= maxWidth
                 Row(
                     Modifier.fillMaxWidth().onFocusChanged { keysInside = it.hasFocus }.focusGroup(),
                     horizontalArrangement = Arrangement.spacedBy(2.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    if (usage != null && usageText != null) {
-                        val spoken = stringResource(Res.string.chat_reply_tokens_spoken, compactCount(usage.input), compactCount(usage.output))
+                    if (usageText != null) {
+                        val spoken = usage?.let { stringResource(Res.string.chat_reply_tokens_spoken, compactCount(it.input), compactCount(it.output)) }
                         Text(
                             usageText,
                             style = usageStyle,
@@ -3289,11 +3305,18 @@ internal fun AssistantReply(
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.weight(1f).alpha(alpha)
-                                .then(if (shown) Modifier.semantics { contentDescription = spoken } else hidden),
+                                .then(if (shown && spoken != null) Modifier.semantics { contentDescription = spoken } else hidden),
                         )
                     } else {
                         Spacer(Modifier.weight(1f))
                     }
+                    if (timeText != null) Text(
+                        timeText,
+                        style = Theme[typography][caption],
+                        color = Theme[colors][textTertiary],
+                        maxLines = 1,
+                        modifier = Modifier.padding(start = 8.dp).alpha(alpha),
+                    )
                     if (reading) {
                         if (readingPaused) ReplyAction(Lucide.Play, resumeReadingLabel, onResumeReading, Modifier.size(iconSize))
                         else ReplyAction(Lucide.Pause, pauseReadingLabel, onPauseReading, Modifier.size(iconSize))
@@ -3302,6 +3325,23 @@ internal fun AssistantReply(
                     if (copyable) Box(hidden.alpha(alpha)) {
                         if (labelled) CopyButton(copyText, visibleLabel = copyLabel)
                         else CopyButton(copyText, modifier = Modifier.size(iconSize), label = copyLabel)
+                    }
+                    if (forkable) Box(hidden.alpha(alpha)) {
+                        val message = onBranch!!
+                        if (labelled) {
+                            val width = ButtonSize.Small.labelledIconWidth(forkLabel)
+                            Button(
+                                forkLabel,
+                                onClick = message,
+                                modifier = Modifier.widthIn(min = width),
+                                variant = ButtonVariant.Ghost,
+                                size = ButtonSize.Small,
+                                leadingIcon = Lucide.GitBranch,
+                                accessibleLabel = branchLabel,
+                            )
+                        } else {
+                            ReplyAction(Lucide.GitBranch, branchLabel, message, Modifier.size(iconSize))
+                        }
                     }
                     if (reaction != null) ReplyReactionBadge(reaction)
                     if (hasMore) Box(hidden.alpha(alpha)) {

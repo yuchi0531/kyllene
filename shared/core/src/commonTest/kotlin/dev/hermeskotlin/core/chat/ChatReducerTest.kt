@@ -307,6 +307,23 @@ class ChatReducerTest {
     }
 
     @Test
+    fun aCompletionWithoutUsageTakesWhatTheSessionGainedInTheTurn() {
+        // A gateway that sends no token counts with the end still ticks the session's totals as the turn goes.
+        val state = ChatState(messages = listOf(ChatMessage.User("u", "hi")))
+            .reduce(event("message.start"), now = 100.0)
+            .reduce(event("session.usage", """{"usage":{"input":1000,"output":200}}"""), now = 101.0)
+            .reduce(event("message.delta", """{"text":"Hi"}"""), now = 102.0)
+        val done = state.reduce(event("message.complete", """{"text":"Hi","status":"complete"}"""), now = 104.0)
+        val reply = assertIs<ChatMessage.Assistant>(done.messages.last())
+        assertEquals(TurnUsage(input = 1000, output = 200, reasoning = 0, calls = 0), reply.usage)
+
+        // The completion's own counts still win when it has them.
+        val counted = ChatState(usage = SessionUsage(input = 500), turnStartUsage = SessionUsage(input = 100))
+            .reduce(event("message.complete", """{"text":"Hi","usage":{"input":300,"output":40},"status":"complete"}"""), now = 106.0)
+        assertEquals(TurnUsage(input = 200, output = 40, reasoning = 0, calls = 0), assertIs<ChatMessage.Assistant>(counted.messages.last()).usage)
+    }
+
+    @Test
     fun aWatchedTurnKnowsHowLongItTookAndHowSoonItsFirstTokenCame() {
         val streaming = ChatState(messages = listOf(ChatMessage.User("u", "hi", timestamp = 99.0)))
             .reduce(event("message.start"), now = 100.0)

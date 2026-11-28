@@ -288,6 +288,10 @@ private fun ChatState.complete(payload: JsonObject?, now: Double?): ChatState {
     }
     val finalReasoning = payload.string("reasoning").orEmpty().takeIf { correctedReplyKey == null }.orEmpty()
     val finalUsage = SessionUsage.parse(payload?.get("usage") as? JsonObject)
+    // Some gateways send no usage with the completion; the session's totals, less where the turn started, have it.
+    // Ticks may still be on their way, so a delta that came out empty is no answer at all.
+    val turnUsage = finalUsage?.let { end -> turnStartUsage?.let { end - it } }
+        ?: turnStartUsage?.let { start -> usage?.minus(start) }
     // Watched here, the turn has a length: its start to this end, and the wait for its first token.
     val startedAt = replyStartedAt
     val firstTokenAt = replyFirstTokenAt
@@ -319,7 +323,7 @@ private fun ChatState.complete(payload: JsonObject?, now: Double?): ChatState {
         streaming = false,
         outcome = outcome,
         error = error.takeIf { outcome == TurnOutcome.Error },
-        usage = finalUsage?.let { end -> turnStartUsage?.let { end - it } }?.takeIf { it.any },
+        usage = turnUsage?.takeIf { it.any },
         seconds = seconds,
         generationSeconds = generationSeconds,
         firstTokenSeconds = firstTokenSeconds,

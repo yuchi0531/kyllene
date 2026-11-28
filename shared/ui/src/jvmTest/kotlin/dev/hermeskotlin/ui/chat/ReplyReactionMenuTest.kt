@@ -137,16 +137,14 @@ class ReplyReactionMenuTest {
             }
         }
 
-        // Not saved yet: no row to react on. The menu keeps the reply's other commands.
-        onNodeWithContentDescription("More").performClick()
-        onNodeWithText("Branch from here").assertIsDisplayed()
-        for (label in listOf("Got it", "Continue", "Verify", "Explain")) onNodeWithText(label).assertDoesNotExist()
-        onNodeWithText("Branch from here").performClick()
+        // Not saved yet: no row to react on, so with nothing else to offer there is no menu at all; the fork
+        // stands in the row itself.
+        onNodeWithContentDescription("More").assertDoesNotExist()
+        onNodeWithContentDescription("Branch from here").assertIsDisplayed().performClick()
 
         // Offline: none offered, but the chosen one still shows beside Copy, as chosen.
         runOnIdle { rowId.value = 9; canReact.value = false }
         onNodeWithContentDescription("Verify").assertIsDisplayed().assertIsSelected()
-        onNodeWithContentDescription("More").performClick()
-        for (label in listOf("Got it", "Continue", "Verify", "Explain")) onNodeWithText(label).assertDoesNotExist()
+        onNodeWithContentDescription("More").assertDoesNotExist()
     }
 }

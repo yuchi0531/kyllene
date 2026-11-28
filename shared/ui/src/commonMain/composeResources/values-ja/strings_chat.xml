@@ -506,7 +506,7 @@
     <string name="chat_copy">コピー</string>
     <string name="chat_edit">編集</string>
     <string name="chat_edit_last_prompt">最後のプロンプトを編集</string>
-    <string name="chat_branch">ブランチ</string>
+    <string name="chat_branch">フォーク</string>
     <string name="chat_branch_here">ここからブランチ</string>
     <string name="chat_regenerate">再生成</string>
     <string name="chat_read_aloud">読み上げ</string>

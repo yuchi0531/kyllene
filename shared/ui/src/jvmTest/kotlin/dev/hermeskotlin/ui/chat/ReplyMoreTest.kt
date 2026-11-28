@@ -80,15 +80,16 @@ class ReplyMoreTest {
         }
 
         val copy = onNodeWithContentDescription("Copy").assertIsDisplayed().fetchSemanticsNode().boundsInRoot
+        val fork = onNodeWithContentDescription("Branch from here").assertIsDisplayed().fetchSemanticsNode().boundsInRoot
         val more = onNodeWithContentDescription("More").assertIsDisplayed().fetchSemanticsNode().boundsInRoot
         val usage = onNodeWithText("640 ↓ · 321 ↑").assertIsDisplayed().fetchSemanticsNode().boundsInRoot
-        assertTrue(usage.right <= copy.left && copy.right <= more.left && more.right >= 390f * density.density)
-        assertTrue(kotlin.math.abs(copy.center.y - more.center.y) < 1f)
+        assertTrue(usage.right <= copy.left && copy.right <= fork.left && fork.right <= more.left && more.right >= 390f * density.density)
+        assertTrue(kotlin.math.abs(copy.center.y - fork.center.y) < 1f && kotlin.math.abs(copy.center.y - more.center.y) < 1f)
         onNodeWithContentDescription("Regenerate").assertDoesNotExist()
-        onNodeWithContentDescription("Branch from here").assertDoesNotExist()
 
-        onNodeWithContentDescription("More").performClick()
-        onNodeWithText("Branch from here").performClick()
+        // The fork is its own button, not a menu entry.
+        onNodeWithContentDescription("Branch from here").performClick()
+        runOnIdle { assertTrue(branched) }
         onNodeWithContentDescription("More").performClick()
         onNodeWithText("Regenerate").performClick()
         onNodeWithContentDescription("More").performClick()
