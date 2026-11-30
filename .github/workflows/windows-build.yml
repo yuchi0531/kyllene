@@ -33,7 +33,21 @@ jobs:
         env:
           HERALD_PACKAGING_JDK: ${{ env.JAVA_HOME }}
         shell: bash
-        run: ./gradlew --no-daemon :desktopApp:packageReleaseMsi -PappVersion=0.1.0
+        run: |
+          # A version Windows can only count up: CI commit number -> major.minor.patch (0-255 each,
+          # always below 65535), so installing an MSI built later always reads as an upgrade and
+          # overwrites in place. Versioned numbers, never a constant 0.1.0.
+          n="$(git rev-list --count HEAD)"
+          version="$((n / 10000)).$(((n / 100) % 100)).$((n % 100))"
+          echo "appVersion=$version"
+          echo "APP_VERSION=$version" >> "$GITHUB_ENV"
+          ./gradlew --no-daemon :desktopApp:packageReleaseMsi -PappVersion="$version"
+
+      - name: Rename the MSI with its version
+        shell: bash
+        run: |
+          msi="$(ls desktopApp/build/compose/binaries/main-release/msi/*.msi | head -1)"
+          mv "$msi" "desktopApp/build/compose/binaries/main-release/msi/Kyllene-$APP_VERSION-windows.msi"
 
       - uses: actions/upload-artifact@v4
         with:
