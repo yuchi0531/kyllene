@@ -18,7 +18,10 @@ jobs:
     runs-on: windows-latest
     timeout-minutes: 45
     steps:
+      # The whole history: the version below is the commit count, and a shallow clone counts one.
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       # The installer bundles this JDK: the custom title bar needs the JetBrains Runtime's window decorations,
       # and the widget/plugin pages need its JCEF Chromium.
