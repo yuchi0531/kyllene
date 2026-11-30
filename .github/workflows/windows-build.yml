@@ -57,3 +57,4 @@ jobs:
           name: kyllene-windows-msi
           path: desktopApp/build/compose/binaries/main-release/msi/*.msi
           if-no-files-found: error
+# trigger Windows MSI rebuild (count 1125)
