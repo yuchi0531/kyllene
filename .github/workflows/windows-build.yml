@@ -2,6 +2,9 @@ name: Windows build
 
 # Builds an unsigned Windows MSI for the current branch on a Windows runner. A Linux host can compile the
 # desktop app but silently skips the MSI packaging task, so the installer has to be made here.
+# The version is monotonic (git count based) and the upgradeUuid stable (desktopApp/build.gradle.kts
+# windows.upgradeUuid), so every MSI built here always overwrites the previous install in place,
+# and a plain re-install of the same MSI overwrites too, no flags needed.
 on:
   workflow_dispatch:
   push:

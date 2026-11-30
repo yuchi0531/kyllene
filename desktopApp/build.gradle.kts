@@ -95,11 +95,11 @@ compose.desktop {
                 // Keeps upgrades in place: one Kyllene in Programs and Features, whatever the version.
                 upgradeUuid = "5b0f3c8e-6f2a-4d0e-9a41-3c7d2e8b9f10"
                 // An MSI built later installs over an earlier one in place, keeping the app's data in the user's
-                // profile, when the version only ever counts up. A constant (every local build 0.1.0) can still
-                // overwrite an equal version with `msiexec /i Kyllene.msi REINSTALL=ALL REINSTALLMODE=vomus`,
-                // but builds of the same version aren't ordered. The Windows CI passes a version from
-                // `git rev-list --count` (n/10000 . (n/100)%100 . n%100, always a valid MSI version);
-                // `perUserInstall = true` below means no admin prompt.
+                // profile, when the version only ever counts up, and a plain re-install of the same MSI overwrites
+                // in place too. A constant (every local build 0.1.0) relies on that, and still has
+                // `msiexec /i Kyllene.msi REINSTALL=ALL REINSTALLMODE=vomus` for a forced one. The Windows CI passes
+                // a monotonic version from `git rev-list --count` (n/10000 . (n/100)%100 . n%100, always a valid
+                // MSI version); `perUserInstall = true` below means no admin prompt.
                 iconFile.set(project.file("icons/herald.ico"))
                 // Herald keeps its data in the user's profile, so it installs there too, with no admin prompt.
                 perUserInstall = true
