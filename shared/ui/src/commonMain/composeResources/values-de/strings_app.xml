@@ -386,4 +386,6 @@
     <string name="client_cert_storage_changed">Die Einstellungen wurden außerhalb dieses Fensters geändert. Beende Kyllene und starte es neu, um sie vor dem Speichern neu zu laden.</string>
     <string name="client_cert_storage_legacy">Es wurden widersprüchliche oder unvollständige alte Einstellungen gefunden. Vorhandene Dateien wurden beibehalten. Beende Kyllene und kläre die ältere Kopie, bevor du es erneut versuchst.</string>
     <string name="client_cert_storage_unsupported">Kyllene konnte seine Flatpak-App-Identität nicht prüfen. Prüfe die Installation, bevor du es erneut versuchst. Eine unverschlüsselte Ausweichlösung gibt es nicht.</string>
+    <string name="pet_search">Tiere suchen</string>
+    <string name="pet_no_search_matches">Keine Tiere passen zu „%1$s“.</string>
 </resources>

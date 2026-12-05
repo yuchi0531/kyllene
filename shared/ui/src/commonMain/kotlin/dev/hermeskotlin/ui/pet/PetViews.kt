@@ -21,6 +21,13 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import dev.hermeskotlin.designsystem.components.TextField
+import com.composables.icons.lucide.Search
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -164,19 +171,39 @@ fun PetSheet(visible: Boolean, controller: PetController, onDismiss: () -> Unit,
     val state = controller.gallery.collectAsStateWithLifecycle().value
     val scope = rememberCoroutineScope()
     LaunchedEffect(visible) { if (visible) controller.loadGallery() }
+    // A search over the gallery: the Petdex holds many pets, and the one wanted is often known by name.
+    val search = rememberTextFieldState()
+    val query = search.text.toString().trim()
+    // Clearing it as the sheet closes keeps the next /pet showing every pet again.
+    LaunchedEffect(visible) { if (!visible) search.setTextAndPlaceCursorAtEnd("") }
     BottomSheet(visible = visible, onDismiss = onDismiss) {
         SheetHeader(stringResource(Res.string.pet_title), stringResource(Res.string.pet_detail))
         val gallery = state.gallery
+        val matches = remember(gallery?.pets, query) { gallery?.pets.orEmpty().matching(query) }
+        if (gallery != null && gallery.pets.isNotEmpty()) {
+            val focus = LocalFocusManager.current
+            TextField(
+                state = search,
+                placeholder = stringResource(Res.string.pet_search),
+                leadingIcon = Lucide.Search,
+                clearable = true,
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                // The grid already shows the matches; Search puts the keyboard away to see them.
+                onKeyboardAction = { focus.clearFocus() },
+                modifier = Modifier.padding(start = 14.dp, end = 14.dp, bottom = 10.dp),
+            )
+        }
         when {
             gallery == null && state.loading -> Box(Modifier.fillMaxWidth().padding(32.dp), contentAlignment = Alignment.Center) { Spinner() }
             gallery != null && gallery.pets.isEmpty() -> Note(stringResource(Res.string.pet_empty))
+            gallery != null && matches.isEmpty() -> Note(stringResource(Res.string.pet_no_search_matches, query))
             gallery != null -> LazyVerticalGrid(
                 columns = GridCells.Adaptive(minSize = 96.dp),
                 modifier = Modifier.fillMaxWidth().heightIn(max = 440.dp).padding(horizontal = 14.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                items(gallery.pets, key = { it.slug }) { pet ->
+                items(matches, key = { it.slug }) { pet ->
                     PetCell(
                         pet = pet,
                         controller = controller,
@@ -228,6 +255,15 @@ private fun PetCell(pet: PetChoice, controller: PetController, active: Boolean, 
             overflow = TextOverflow.Ellipsis,
             textAlign = TextAlign.Center,
         )
+    }
+}
+
+/** The pets whose name, or slug, holds [query]; every one for an empty query, in the gateway's order. */
+internal fun List<PetChoice>.matching(query: String): List<PetChoice> {
+    if (query.isBlank()) return this
+    val needle = query.trim()
+    return filter { pet ->
+        pet.displayName.contains(needle, ignoreCase = true) || pet.slug.contains(needle, ignoreCase = true)
     }
 }
 

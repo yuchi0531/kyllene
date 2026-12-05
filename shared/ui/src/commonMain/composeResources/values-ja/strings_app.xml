@@ -391,4 +391,6 @@
     <string name="signin_battery_settings">バッテリー設定</string>
     <string name="hermes_unsupported_version">Kyllene には Hermes Agent 0.22 以降が必要です。`hermes update` を実行してください。</string>
     <string name="check_fix_proxy_forwards_ws">プロキシが /api/ws を転送しているか確認してください。</string>
+    <string name="pet_search">ペットを検索</string>
+    <string name="pet_no_search_matches">「%1$s」に一致するペットはありません。</string>
 </resources>

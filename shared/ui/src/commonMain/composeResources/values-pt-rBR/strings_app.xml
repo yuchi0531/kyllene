@@ -386,4 +386,6 @@
     <string name="client_cert_storage_changed">As configurações mudaram fora desta janela. Feche e reabra o Kyllene para recarregá-las antes de salvar.</string>
     <string name="client_cert_storage_legacy">Foram encontradas configurações antigas conflitantes ou incompletas. Os arquivos existentes foram preservados. Feche o app e resolva a cópia mais antiga antes de tentar de novo.</string>
     <string name="client_cert_storage_unsupported">O Kyllene não conseguiu verificar a identidade de aplicativo Flatpak. Verifique a instalação antes de tentar de novo. Não há alternativa sem criptografia.</string>
+    <string name="pet_search">Buscar mascotes</string>
+    <string name="pet_no_search_matches">Nenhum mascote corresponde a “%1$s”.</string>
 </resources>
