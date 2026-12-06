@@ -224,11 +224,7 @@ class AppViewModel(
                             val readUpTo = stored?.let { lastLook(it, profile = bot) }
                             if (link.current()) openBotLink(bot, link.title, stored, link.draft, readUpTo)
                         }
-                        owner != null -> {
-                            val target = botChatTarget(gateway, stored, owner.name, owner.label).copy(readUpTo = lastLook(stored, owner.name))
-                            _route.value = Route.Chat(target)
-                            followBotChat(target)
-                        }
+                        owner != null -> openOwnerChat(gateway, stored, link.title, owner)
                         stored == null -> newChat(link.draft)
                         open != stored -> openSession(stored, link.title ?: getString(Res.string.app_chat_fallback_title), lastLook(stored, currentProfile()))
                         // Usually the notification is for the chat left open: the reply came in while away.
@@ -408,10 +404,36 @@ class AppViewModel(
 
     /** Opens a stored chat; [readUpTo] is how far it had been read, when it has new messages since. */
     fun openSession(sessionId: String, title: String?, readUpTo: Double? = null) {
-        cancelPendingCall()
         val gateway = signedInGateway() ?: return
-        _route.value = Route.Chat(ChatTarget(gateway, sessionId, title, profile = currentProfile(), readUpTo = readUpTo))
+        openSessionIn(gateway, sessionId, title, currentProfile(), readUpTo)
     }
+
+    /** Opens stored chat [sessionId] in [profile] (null: the gateway's launch profile), as the chat list would. */
+    private fun openSessionIn(gateway: SavedGateway, sessionId: String, title: String?, profile: String?, readUpTo: Double?) {
+        cancelPendingCall()
+        _route.value = Route.Chat(ChatTarget(gateway, sessionId, title, profile = profile, readUpTo = readUpTo))
+    }
+
+    /**
+     * A notification about [owner]'s chat: the chat itself, in that profile, never [owner]'s bot chat. Its
+     * reply arrived there, so that is where the tap lands; [owner] only says which profile can read it.
+     */
+    private suspend fun openOwnerChat(gateway: SavedGateway, storedSessionId: String, title: String?, owner: Bot) {
+        openOwnerChatTarget(gateway, storedSessionId, title, owner).let { target ->
+            cancelPendingCall()
+            _route.value = Route.Chat(target)
+        }
+    }
+
+    /** The target [openOwnerChat] opens, kept apart so a test can check it never carries a bot. */
+    internal suspend fun openOwnerChatTarget(gateway: SavedGateway, storedSessionId: String, title: String?, owner: Bot): ChatTarget =
+        ChatTarget(
+            gateway,
+            storedSessionId,
+            title ?: getString(Res.string.app_chat_fallback_title),
+            profile = owner.name,
+            readUpTo = lastLook(storedSessionId, owner.name),
+        )
 
     /**
      * A new chat in the picked profile; [draft] fills its composer (shared from another app, a shortcut).

@@ -15,6 +15,7 @@ import kotlin.coroutines.EmptyCoroutineContext
 import dev.hermeskotlin.core.chat.AppLink
 import dev.hermeskotlin.core.chat.DraftStart
 import dev.hermeskotlin.core.chat.ChatHost
+import dev.hermeskotlin.core.bots.Bot
 import dev.hermeskotlin.core.chat.ChatLinks
 import dev.hermeskotlin.core.sessions.SeenStore
 import dev.hermeskotlin.core.chat.LastChat
@@ -881,6 +882,23 @@ class AppViewModelTest {
 
         // The same last look the chat list would give, so the "New messages" line goes in the same place.
         assertEquals(1_200.0, chat.target.readUpTo)
+    }
+
+    @Test
+    fun aNotificationForAnotherProfilesChatOpensThatChatAndNotItsBotsChat() = runTest {
+        gateways.save(home)
+        signedIn(home)
+        val app = viewModel()
+        app.awaitChat(home)
+
+        // The chat belongs to profile "scribe": its reply was notified without a bot name.
+        val target = app.openOwnerChatTarget(home, "s1", "Report", Bot(name = "scribe", displayName = "Scribe"))
+
+        assertEquals("s1", target.storedSessionId)
+        assertEquals("scribe", target.profile)
+        // The bot's own chat is where it was sent, not where this reply was written.
+        assertNull(target.bot)
+        assertEquals(1_000.0, target.readUpTo)
     }
 
     @Test
